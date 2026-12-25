@@ -63,22 +63,29 @@ jobs:
               if (process.env.GH_TOKEN) {
                 headers["Authorization"] = "Bearer " + process.env.GH_TOKEN;
               }
-              const res = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", { headers });
+              const res = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", { headers });
               if (!res.ok) throw new Error("llama.cpp releases API HTTP " + res.status);
-              const data = await res.json();
-              const assets = Array.isArray(data.assets) ? data.assets : [];
+              const releases = await res.json();
+              const list = Array.isArray(releases) ? releases : [];
               let asset = null;
-              if (osKey === "win") {
-                asset = assets.find((a) => /bin-win-vulkan-x64\.zip$/i.test(a.name));
-              } else {
-                asset =
-                  assets.find((a) => /bin-macos-arm64\.tar\.gz$/i.test(a.name)) ||
-                  assets.find((a) => /bin-macos-arm64\.zip$/i.test(a.name));
+              let matchedTag = "";
+              for (const rel of list) {
+                if (!rel || rel.draft) continue;
+                const assets = Array.isArray(rel.assets) ? rel.assets : [];
+                const found = osKey === "win"
+                  ? assets.find((a) => /bin-win-vulkan-x64\.zip$/i.test(a.name))
+                  : (assets.find((a) => /bin-macos-arm64\.tar\.gz$/i.test(a.name)) ||
+                     assets.find((a) => /bin-macos-arm64\.zip$/i.test(a.name)));
+                if (found) {
+                  asset = found;
+                  matchedTag = rel.tag_name || "";
+                  break;
+                }
               }
-              if (!asset) throw new Error("Matching llama.cpp asset not found for " + osKey);
+              if (!asset) throw new Error("Matching llama.cpp asset not found for " + osKey + " in recent 10 releases");
               const ext = asset.name.endsWith(".tar.gz") ? ".tar.gz" : ".zip";
               const outFile = "llama-dl" + ext;
-              console.log("Downloading:", asset.name, "->", outFile);
+              console.log("Matched release:", matchedTag, "| Downloading:", asset.name, "->", outFile);
               const dlRes = await fetch(asset.browser_download_url, {
                 headers: { "User-Agent": "Neon-Bot-CI" }
               });
