@@ -97,7 +97,8 @@ Desktop-pet/
 │  ├─ icon.ico             # Windows 应用图标 (256×256)
 │  └─ icon.png             # macOS / Linux 应用图标 (512×512)
 ├─ assets/
-│  └─ demo.gif             # 1:1 256 色演示动图
+│  ├─ demo.gif             # 1:1 256 色演示动图（中文版）
+│  └─ demo-en.gif          # 1:1 256 色演示动图（英文版）
 ├─ start-pet.bat           # Windows 双击无黑框开发启动脚本
 ├─ package.json
 ├─ README.md               # 中文说明文档

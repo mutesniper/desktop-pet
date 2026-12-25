@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **English**
 
-![Neon Bot Demo](assets/demo.gif)
+![Neon Bot Demo](assets/demo-en.gif)
 
 A floating neon mecha robot for your desktop (**Windows & macOS**): procedurally rendered in pure Canvas 2D with zero external frontend dependencies, running inside a transparent always-on-top Electron overlay with dynamic click-through. It bundles lightweight productivity tools, live system monitoring, one-click RAM cleanup, **dual-engine AI chat (local Ollama / built-in offline `llama.cpp`)**, and **smart web search**.
 
@@ -101,7 +101,8 @@ Desktop-pet/
 │  └─ workflows/release.yml # GitHub Actions CI for Windows (.exe) & macOS (.dmg/.zip) releases
 ├─ index.html              # Single-file renderer, physics, FSM, UI, Markdown & AI chat (zero external deps)
 ├─ assets/
-│  └─ demo.gif             # 1:1 256-color demo animation
+│  ├─ demo.gif             # 1:1 256-color demo animation (Chinese)
+│  └─ demo-en.gif          # 1:1 256-color demo animation (English)
 ├─ electron/
 │  ├─ main.js              # Cross-platform overlay window, click-through, tray/menu-bar, hotkeys, search & cleanup
 │  ├─ preload.js           # contextBridge IPC API (exposes platform flag)
