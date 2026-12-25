@@ -1,0 +1,54 @@
+"use strict";
+
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("ElectronPetBridge", {
+  isDesktop: true,
+  setIgnoreMouseEvents: (ignore) => {
+    ipcRenderer.send("pet:set-ignore-mouse", Boolean(ignore));
+  },
+  webSearch: (query, options) => {
+    return ipcRenderer.invoke("pet:web-search", {
+      query: String(query || ""),
+      options: options || {}
+    });
+  },
+  syncTrayState: (state) => {
+    ipcRenderer.send("pet:sync-tray", state || {});
+  },
+  onSystemStats: (callback) => {
+    if (typeof callback !== "function") return;
+    ipcRenderer.on("pet:system-stats", (_event, stats) => callback(stats));
+  },
+  onTrayAction: (callback) => {
+    if (typeof callback !== "function") return;
+    ipcRenderer.on("pet:tray-action", (_event, action) => callback(action));
+  },
+
+  // 内置离线 llama.cpp 引擎控制（默认仅在无 Ollama 时启用，零常驻开销）
+  getBuiltinStatus: (ollamaUrl) => {
+    return ipcRenderer.invoke("pet:builtin-status", String(ollamaUrl || "http://localhost:11434"));
+  },
+  downloadBuiltinModel: (modelId) => {
+    return ipcRenderer.invoke("pet:builtin-download", String(modelId || ""));
+  },
+  cancelBuiltinDownload: () => {
+    return ipcRenderer.invoke("pet:builtin-cancel");
+  },
+  deleteBuiltinModel: (modelId) => {
+    return ipcRenderer.invoke("pet:builtin-delete", String(modelId || ""));
+  },
+  ensureBuiltinReady: (modelId) => {
+    return ipcRenderer.invoke("pet:builtin-ensure", String(modelId || ""));
+  },
+  stopBuiltinServer: () => {
+    return ipcRenderer.invoke("pet:builtin-stop");
+  },
+  cleanupMemory: (ollamaUrl) => {
+    return ipcRenderer.invoke("pet:cleanup-memory", String(ollamaUrl || "http://localhost:11434"));
+  },
+  onBuiltinProgress: (callback) => {
+    if (typeof callback !== "function") return;
+    ipcRenderer.on("pet:builtin-progress", (_event, progress) => callback(progress));
+  }
+});

@@ -1,0 +1,39 @@
+{
+  "name": "neon-desktop-pet",
+  "version": "0.3.0",
+  "description": "Neon Bot - Windows 透明置顶桌面小宠物 + 本地/内置离线 AI 助手",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:icon": "node scripts/gen-icon.js",
+    "build": "node scripts/gen-icon.js && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^38.8.6",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.neonbot.desktoppet",
+    "productName": "NeonBot",
+    "files": [
+      "index.html",
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/llama-server",
+        "to": "llama-server"
+      }
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "NeonBot-${version}-Portable.exe"
+    }
+  }
+}

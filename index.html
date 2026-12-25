@@ -1,0 +1,5244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Bot - 桌面小宠物 MVP</title>
+  <style>
+    :root {
+      --bg-base: #eef2f6;
+      --bg-dot: #cbd5e1;
+      --floor-line: rgba(100, 116, 139, 0.22);
+      --panel-bg: rgba(255, 255, 255, 0.82);
+      --panel-border: rgba(148, 163, 184, 0.35);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent: #0891b2;
+      --accent-glow: rgba(0, 229, 255, 0.28);
+      --btn-bg: rgba(241, 245, 249, 0.9);
+      --btn-hover: rgba(224, 242, 254, 0.95);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-base);
+      background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* 第二阶段接入 Tauri / Electron 透明窗口壳时，给 html/body 加上此 class 即可 */
+    html.transparent-mode,
+    body.transparent-mode {
+      background: transparent !important;
+      background-image: none !important;
+    }
+
+    body.transparent-mode .floor-guide {
+      opacity: 0;
+    }
+
+    #pet-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+
+    .floor-guide {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 56px;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--floor-line) 12%,
+        var(--floor-line) 88%,
+        transparent 100%
+      );
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    /* 左下角极简操作提示 */
+    .hint-pill {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    body.transparent-mode .hint-pill {
+      display: none;
+    }
+
+    /* 右上角极简折叠控制面板 */
+    .control-panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 268px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow: hidden;
+      z-index: 20;
+      transition: width 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .control-panel input[type="text"] {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .control-panel.collapsed {
+      width: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: none;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-main);
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(148, 163, 184, 0.28);
+    }
+
+    .control-panel.collapsed .panel-header {
+      border-bottom-color: transparent;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .state-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(148, 163, 184, 0.14);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .toggle-chevron {
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+      line-height: 1;
+    }
+
+    .control-panel.collapsed .toggle-chevron {
+      transform: rotate(180deg);
+    }
+
+    .panel-body {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-panel.collapsed .panel-body {
+      display: none;
+    }
+
+    .section-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .state-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .state-btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--accent);
+    }
+
+    .state-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .panel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 2px 0;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 999px;
+      transition: background-color 0.2s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+      transition: transform 0.2s ease;
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(16px);
+    }
+
+    .action-btn {
+      appearance: none;
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .action-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 10px var(--accent-glow);
+    }
+
+    .action-btn.primary:hover {
+      filter: brightness(1.06);
+      color: #fff;
+    }
+
+    .panel-divider {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.2);
+      margin: 0 -12px;
+    }
+
+    /* 标签页切换 */
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 6px 10px 0;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 2px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: rgba(148, 163, 184, 0.18);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* 待办清单 */
+    .todo-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .link-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .todo-form {
+      display: flex;
+      gap: 6px;
+    }
+
+    .todo-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 5px 8px;
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .todo-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .todo-add-btn {
+      appearance: none;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 170px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      background: rgba(248, 250, 252, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 12px;
+    }
+
+    .todo-item input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .todo-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+      line-height: 1.3;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .todo-del {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .todo-del:hover {
+      color: #ef4444;
+    }
+
+    .todo-empty {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 12px 0;
+    }
+
+    /* 提醒设置 */
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 5px 4px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .status-card {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(248, 250, 252, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .countdown-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* 配色芯片 */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .theme-chip {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .theme-chip.active {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 0 0 1.5px var(--accent), 0 2px 8px var(--accent-glow);
+      font-weight: 600;
+    }
+
+    .chip-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* 系统状态联动 */
+    .sys-badges {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .sys-badge {
+      background: rgba(248, 250, 252, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 8px;
+      padding: 5px 4px;
+      text-align: center;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .sys-badge strong {
+      display: block;
+      font-size: 12px;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 1px;
+    }
+
+    .sys-badge.warn {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(254, 243, 199, 0.65);
+    }
+
+    .sys-badge.danger {
+      border-color: rgba(239, 68, 68, 0.7);
+      background: rgba(254, 226, 226, 0.7);
+    }
+
+    .sim-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .sim-sliders.hidden {
+      display: none;
+    }
+
+    .sim-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sim-row span:first-child {
+      width: 30px;
+    }
+
+    .sim-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .sim-row .sim-val {
+      width: 32px;
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-main);
+    }
+
+    .mini-note {
+      font-size: 10px;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 快捷 AI 按钮 */
+    .icon-btn.ai-pill {
+      width: auto;
+      padding: 0 7px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .icon-btn.ai-pill:hover {
+      background: var(--btn-hover);
+      border-color: var(--accent);
+    }
+
+    /* 本地 AI 悬浮对话框 */
+    .ai-chat-popup {
+      position: fixed;
+      width: 332px;
+      max-width: calc(100vw - 24px);
+      border-radius: 15px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--accent);
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.35), 0 0 18px var(--accent-glow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #e2e8f0;
+      z-index: 30;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ai-chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      background: rgba(30, 41, 59, 0.65);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 12px;
+    }
+
+    .ai-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ai-title-group strong {
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .ai-model-badge {
+      font-size: 10px;
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      padding: 1px 7px;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .ai-header-btns {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .ai-ghost-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(30, 41, 59, 0.55);
+      color: #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ai-ghost-btn:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .ai-ghost-btn.auto {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .ai-ghost-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .ai-messages {
+      padding: 10px 11px;
+      max-height: 240px;
+      min-height: 76px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .ai-msg {
+      padding: 7px 10px;
+      border-radius: 10px;
+      max-width: 90%;
+      word-break: break-word;
+      white-space: pre-wrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ai-msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #ffffff;
+      border-bottom-right-radius: 3px;
+    }
+
+    .ai-msg.assistant {
+      align-self: flex-start;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #f1f5f9;
+      border-bottom-left-radius: 3px;
+    }
+
+    .ai-msg.error {
+      align-self: stretch;
+      max-width: 100%;
+      background: rgba(127, 29, 29, 0.35);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      font-size: 11px;
+    }
+
+    .ai-msg.info {
+      align-self: stretch;
+      max-width: 100%;
+      background: rgba(14, 116, 144, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #bae6fd;
+      font-size: 11px;
+    }
+
+    .ai-sources {
+      margin-top: 7px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.28);
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .ai-sources summary {
+      cursor: pointer;
+      color: #7dd3fc;
+      user-select: none;
+    }
+
+    .ai-sources ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ai-sources li {
+      word-break: break-word;
+      line-height: 1.35;
+    }
+
+    .ai-source-note {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(245, 158, 11, 0.35);
+      font-size: 10.5px;
+      color: #fcd34d;
+    }
+
+    .ai-msg.empty-tip {
+      align-self: stretch;
+      max-width: 100%;
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px dashed rgba(148, 163, 184, 0.26);
+      color: #94a3b8;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .ai-cursor::after {
+      content: "▋";
+      display: inline-block;
+      margin-left: 2px;
+      color: var(--accent);
+      animation: aiBlink 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes aiBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.15; }
+    }
+
+    .ai-form {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .ai-chat-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.86);
+      color: #f8fafc;
+      padding: 6px 9px;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ai-chat-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .ai-chat-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .ai-send-btn {
+      appearance: none;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: filter 0.15s ease;
+    }
+
+    .ai-send-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .ai-send-btn.stop {
+      background: #dc2626;
+    }
+
+    .config-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 内置离线引擎面板样式 */
+    .engine-seg {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .builtin-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .builtin-hw {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      background: rgba(248, 250, 252, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 7px;
+      padding: 5px 7px;
+      line-height: 1.35;
+    }
+
+    .builtin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .builtin-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(248, 250, 252, 0.88);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .builtin-row.selected {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .builtin-row-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .builtin-row-meta strong {
+      font-size: 11.5px;
+      color: var(--text-main);
+    }
+
+    .builtin-row-meta span {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .builtin-tag {
+      font-size: 9.5px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .builtin-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-chip-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.36);
+      background: #fff;
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .mini-chip-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mini-chip-btn.danger:hover {
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    .builtin-progress {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .builtin-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.28);
+      overflow: hidden;
+    }
+
+    .builtin-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    .inline-dl-card {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .inline-dl-btn {
+      appearance: none;
+      border: none;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .inline-dl-btn:hover {
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="pet-canvas"></canvas>
+  <div class="floor-guide" id="floor-guide"></div>
+  <div class="hint-pill">点击摸头 · 按住拖拽 · 快速甩出触发眩晕 · 15秒无交互自动打盹</div>
+
+  <aside class="control-panel" id="control-panel" aria-label="宠物控制面板">
+    <div class="panel-header" id="panel-toggle">
+      <div class="panel-title-wrap">
+        <span class="status-dot"></span>
+        <span>控制面板</span>
+        <span class="state-badge" id="state-badge">idle</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn ai-pill" id="quick-ai-btn" title="打开本地 AI 对话 (也可双击机器人)" aria-label="打开 AI 对话">AI</button>
+        <button type="button" class="icon-btn" id="quick-mute-btn" title="静音 / 开启音效" aria-label="切换静音">🔊</button>
+        <span class="toggle-chevron" aria-hidden="true">▲</span>
+      </div>
+    </div>
+
+    <div class="panel-tabs" id="panel-tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="actions" role="tab">动作</button>
+      <button type="button" class="tab-btn" data-tab="todo" role="tab">待办</button>
+      <button type="button" class="tab-btn" data-tab="reminder" role="tab">提醒</button>
+      <button type="button" class="tab-btn" data-tab="mecha" role="tab">机甲</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- 动作标签页 -->
+      <div class="tab-pane active" data-pane="actions">
+        <div>
+          <span class="section-label">状态预览</span>
+          <div class="state-grid" id="state-buttons">
+            <button type="button" class="state-btn" data-state="idle">待机 idle</button>
+            <button type="button" class="state-btn" data-state="walk">闲逛 walk</button>
+            <button type="button" class="state-btn" data-state="follow">追鼠标 follow</button>
+            <button type="button" class="state-btn" data-state="happy">开心 happy</button>
+            <button type="button" class="state-btn" data-state="drag">拎起 drag</button>
+            <button type="button" class="state-btn" data-state="fall">掉落 fall</button>
+            <button type="button" class="state-btn" data-state="dizzy">眩晕 dizzy</button>
+            <button type="button" class="state-btn" data-state="sleep">打盹 sleep</button>
+          </div>
+        </div>
+        <div class="panel-divider"></div>
+        <div class="panel-row">
+          <span>追随鼠标</span>
+          <label class="switch" title="开启后宠物会快速靠近鼠标 X 坐标">
+            <input type="checkbox" id="follow-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <button type="button" class="action-btn" id="reset-btn">重置位置</button>
+      </div>
+
+      <!-- 今日待办标签页 -->
+      <div class="tab-pane" data-pane="todo">
+        <div class="todo-meta">
+          <span id="todo-counter">已完成 0/0</span>
+          <button type="button" class="link-btn" id="todo-clear-btn">清空已完成</button>
+        </div>
+        <form class="todo-form" id="todo-form">
+          <input type="text" class="todo-input" id="todo-input" placeholder="添加今日待办..." maxlength="60" />
+          <button type="submit" class="todo-add-btn">添加</button>
+        </form>
+        <div class="todo-list" id="todo-list"></div>
+      </div>
+
+      <!-- 健康提醒标签页 -->
+      <div class="tab-pane" data-pane="reminder">
+        <div class="panel-row">
+          <span>定时提醒</span>
+          <label class="switch" title="开启喝水 / 护眼 / 久坐轮换提醒">
+            <input type="checkbox" id="reminder-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div>
+          <span class="section-label">提醒间隔</span>
+          <div class="seg-group" id="reminder-intervals">
+            <button type="button" class="seg-btn" data-min="30">30分</button>
+            <button type="button" class="seg-btn active" data-min="45">45分</button>
+            <button type="button" class="seg-btn" data-min="60">60分</button>
+          </div>
+        </div>
+        <div class="status-card">
+          <span style="font-size:11px;color:var(--text-muted);" id="reminder-next-label">下一项：喝水 💧</span>
+          <span class="countdown-val" id="reminder-countdown">45:00</span>
+        </div>
+        <button type="button" class="action-btn primary hidden" id="reminder-checkin-btn">我已打卡 ✓</button>
+        <button type="button" class="action-btn" id="reminder-test-btn">立即测试提醒</button>
+      </div>
+
+      <!-- 机甲设置与系统监控标签页 -->
+      <div class="tab-pane" data-pane="mecha">
+        <div>
+          <span class="section-label">配色芯片 / 换肤</span>
+          <div class="theme-grid" id="theme-chips"></div>
+        </div>
+        <div>
+          <span class="section-label">机器人大小</span>
+          <div class="seg-group" id="pet-size-btns">
+            <button type="button" class="seg-btn" data-scale="0.52">小</button>
+            <button type="button" class="seg-btn active" data-scale="0.68">中</button>
+            <button type="button" class="seg-btn" data-scale="0.88">大</button>
+          </div>
+        </div>
+        <div class="panel-row">
+          <span>机甲音效</span>
+          <label class="switch" title="原生 Web Audio 合成电子提示音">
+            <input type="checkbox" id="sound-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="panel-divider"></div>
+        <div>
+          <div class="panel-row" style="margin-bottom:4px;">
+            <span class="section-label" style="margin:0;">系统状态联动</span>
+            <span style="font-size:10px;color:var(--text-muted);" id="sys-mode-tag">浏览器模式</span>
+          </div>
+          <div class="sys-badges">
+            <div class="sys-badge" id="badge-cpu">CPU<strong id="val-cpu">--%</strong></div>
+            <div class="sys-badge" id="badge-mem">内存<strong id="val-mem">--%</strong></div>
+            <div class="sys-badge" id="badge-bat">电量<strong id="val-bat">--%</strong></div>
+          </div>
+          <button type="button" class="action-btn" id="cleanup-mem-btn" style="margin-top:6px;">🧹 一键清理内存</button>
+        </div>
+        <div class="panel-row">
+          <span>模拟测试</span>
+          <label class="switch" title="在网页版里手动滑块测试过热 / 低电量反应">
+            <input type="checkbox" id="sys-sim-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="sim-sliders hidden" id="sys-sim-sliders">
+          <div class="sim-row">
+            <span>CPU</span>
+            <input type="range" id="sim-cpu" min="0" max="100" value="90" />
+            <span class="sim-val" id="sim-cpu-val">90%</span>
+          </div>
+          <div class="sim-row">
+            <span>内存</span>
+            <input type="range" id="sim-mem" min="0" max="100" value="55" />
+            <span class="sim-val" id="sim-mem-val">55%</span>
+          </div>
+          <div class="sim-row">
+            <span>电量</span>
+            <input type="range" id="sim-bat" min="0" max="100" value="18" />
+            <span class="sim-val" id="sim-bat-val">18%</span>
+          </div>
+        </div>
+        <div class="mini-note" id="sys-note">网页版读真实 Battery API；第二阶段桌面壳通过 <code>DesktopPetAPI.updateSystemStats()</code> 推送真实 CPU/内存。</div>
+        <div class="panel-divider"></div>
+        <span class="section-label" style="margin:0;">本地 AI 引擎</span>
+        <div class="engine-seg hidden" id="ai-engine-switch">
+          <button type="button" class="seg-btn active" data-engine="ollama">本机 Ollama</button>
+          <button type="button" class="seg-btn" data-engine="builtin">内置离线引擎</button>
+        </div>
+        <div id="ollama-config-wrap" style="display:flex;flex-direction:column;gap:7px;">
+          <label class="config-field">
+            <span>Ollama 地址</span>
+            <input type="text" class="todo-input" id="ollama-url-input" placeholder="http://localhost:11434" />
+          </label>
+          <label class="config-field">
+            <span>模型名称</span>
+            <input type="text" class="todo-input" id="ollama-model-input" placeholder="qwen2.5:7b" />
+          </label>
+        </div>
+        <div id="builtin-config-wrap" class="builtin-box hidden">
+          <div class="builtin-hw" id="builtin-hw-info">正在检测显卡与内存...</div>
+          <div class="builtin-list" id="builtin-model-list"></div>
+          <div class="builtin-progress hidden" id="builtin-progress-wrap">
+            <div class="panel-row" style="padding:0;">
+              <span id="builtin-progress-text">下载中...</span>
+              <button type="button" class="link-btn" id="builtin-cancel-btn">取消</button>
+            </div>
+            <div class="builtin-bar-track"><div class="builtin-bar-fill" id="builtin-bar-fill"></div></div>
+          </div>
+          <button type="button" class="action-btn hidden" id="builtin-stop-btn">释放内置引擎显存</button>
+        </div>
+        <label class="config-field">
+          <span>Tavily Key (可选，增强通用联网)</span>
+          <input type="password" class="todo-input" id="tavily-key-input" placeholder="tvly-... 留空则用免费路由" autocomplete="off" />
+        </label>
+        <button type="button" class="action-btn primary" id="open-ai-btn">AI 对话</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 悬浮赛博 AI 对话框（双击机器人或点 AI 按钮唤出） -->
+  <section class="ai-chat-popup hidden" id="ai-chat-popup" aria-label="本地 AI 快捷对话">
+    <div class="ai-chat-header">
+      <div class="ai-title-group">
+        <span class="status-dot"></span>
+        <strong>Neon AI</strong>
+        <span class="ai-model-badge" id="ai-model-badge">qwen2.5:7b</span>
+      </div>
+      <div class="ai-header-btns">
+        <button type="button" class="ai-ghost-btn" id="ai-web-btn" title="智能联网：仅在需要实时/外部信息时搜索（点击切换：智能 → 强制 → 离线）">🌐 智能</button>
+        <button type="button" class="ai-ghost-btn" id="ai-clear-btn" title="清空对话记录">清空</button>
+        <button type="button" class="ai-ghost-btn" id="ai-close-btn" title="收起 (Esc)">×</button>
+      </div>
+    </div>
+    <div class="ai-messages" id="ai-messages"></div>
+    <form class="ai-form" id="ai-form">
+      <input type="text" class="ai-chat-input" id="ai-input" placeholder="问我点什么... (Esc 收起)" autocomplete="off" />
+      <button type="submit" class="ai-send-btn" id="ai-send-btn">发送</button>
+    </form>
+  </section>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ======================================================================
+       * 1. CONFIG — 物理、尺寸与状态机参数集中管理，便于后续调优与迁移
+       * ====================================================================== */
+      const CONFIG = {
+        PET_SCALE: 0.68,             // 整体缩放比例（默认精巧桌面尺寸，可在「机甲」页切换 小/中/大）
+        FLOOR_OFFSET: 56,            // 底部“地面”距离视口底边的距离 (px)
+        HOVER_HEIGHT: 26,            // 正常悬浮时身体中心距地面的高度 offset (px)
+        SLEEP_HOVER_HEIGHT: 12,      // 打盹时略微贴近地面
+        PET_BODY_W: 92,              // 圆壳宽度
+        PET_BODY_H: 74,              // 圆壳高度
+        HIT_HALF_W: 56,              // hitTest 椭圆水平半轴 (含小手臂/微缓冲)
+        HIT_HALF_H: 64,              // hitTest 椭圆垂直半轴 (含天线与光环)
+        HIT_OFFSET_Y: -4,            // hitTest 中心相对身体中心的垂直偏移
+        WALL_PADDING: 58,            // 左右墙边界内边距
+
+        GRAVITY: 1850,               // 重力加速度 (px/s²)
+        FLOOR_BOUNCE: 0.44,          // 落地弹性反弹系数
+        WALL_BOUNCE: 0.62,           // 撞墙反弹系数
+        CEILING_BOUNCE: 0.4,         // 撞顶反弹系数
+        AIR_DRAG: 0.992,             // 空中水平阻力
+
+        WALK_SPEED: 110,             // 闲逛速度 (px/s)
+        FOLLOW_SPEED: 520,           // 追随鼠标最大速度 (px/s)
+        FOLLOW_STOP_DIST: 62,        // 追随停靠距离 (px)
+        FOLLOW_DEADZONE: 8,          // 避免抖动的死区 (px)
+
+        DRAG_THRESHOLD: 5,           // <5px 判定为点击，>=5px 判定为拖拽
+        VELOCITY_WINDOW_MS: 100,     // 拖拽瞬时速度采样窗口 (ms)
+        MAX_THROW_SPEED: 1900,       // 最大抛射速度上限 (px/s)
+        DIZZY_THROW_SPEED: 760,      // 触发眩晕的松手瞬时速度阈值 (px/s)
+        DIZZY_WALL_IMPACT: 420,      // 撞墙时触发眩晕的冲击速度阈值 (px/s)
+
+        SLEEP_TIMEOUT_MS: 15000,     // 连续无交互进入打盹的时长 (15s)
+        HAPPY_DURATION: 1.45,        // happy 状态时长 (s)
+        DIZZY_DURATION: 3.1,         // dizzy 状态时长 (s)
+        DRAG_PREVIEW_DURATION: 2.2,  // 控制面板预览 drag 状态的持续时长 (s)
+
+        BUBBLE_POOL: {
+          idle: [
+            "滴滴~",
+            "电量 100%",
+            "今天也要开心",
+            "扫描桌面中...",
+            "(*^▽^*)",
+            "✨",
+            "⚡",
+            "呼噜噜~"
+          ],
+          happy: ["摸摸头~", "开心!", "好耶 ✨", "♥", "滴~ 喜欢!", "(≧▽≦)"],
+          dizzy: ["好晕...", "转圈圈 @~@", "谁甩我!", "CPU 过热..."],
+          sleep: ["zzZ...", "待机充能...", "晚安..."],
+          wake: ["醒啦！", "早安？", "咦！被发现了"],
+          bonk: ["咚!", "哇啊!", "减速带在哪!"]
+        }
+      };
+
+      const STATE_LABELS = {
+        idle: "待机 idle",
+        walk: "闲逛 walk",
+        follow: "追随 follow",
+        happy: "开心 happy",
+        drag: "拎起 drag",
+        fall: "掉落 fall",
+        dizzy: "眩晕 dizzy",
+        sleep: "打盹 sleep"
+      };
+
+      /* ======================================================================
+       * 2. PetPhysics — 位置、速度、碰撞反弹、倾斜与 Squash & Stretch 弹簧
+       * ====================================================================== */
+      class PetPhysics {
+        constructor() {
+          this.x = 0;
+          this.y = 0;
+          this.vx = 0;
+          this.vy = 0;
+          this.facing = 1;            // 1 = 朝右, -1 = 朝左
+          this.rotation = 0;          // 弧度
+          this.targetRotation = 0;
+
+          // Squash & Stretch 阻尼弹簧系统
+          this.scaleX = 1;
+          this.scaleY = 1;
+          this.scaleVX = 0;
+          this.scaleVY = 0;
+
+          // 视觉悬浮偏移 (由呼吸和状态驱动，不直接扰动碰撞基准)
+          this.bobOffset = 0;
+          this.viewportW = window.innerWidth;
+          this.viewportH = window.innerHeight;
+        }
+
+        get groundY() {
+          return this.viewportH - CONFIG.FLOOR_OFFSET;
+        }
+
+        get restY() {
+          // 身体中心在正常悬浮时的 Y 坐标
+          const s = CONFIG.PET_SCALE;
+          return this.groundY - (CONFIG.PET_BODY_H * s) / 2 - CONFIG.HOVER_HEIGHT * s;
+        }
+
+        get sleepY() {
+          const s = CONFIG.PET_SCALE;
+          return this.groundY - (CONFIG.PET_BODY_H * s) / 2 - CONFIG.SLEEP_HOVER_HEIGHT * s;
+        }
+
+        get floorCenterY() {
+          // 掉落碰撞时身体底部刚好碰到地面线 (groundY) 的中心 Y
+          const s = CONFIG.PET_SCALE;
+          return this.groundY - (CONFIG.PET_BODY_H * s) / 2;
+        }
+
+        get minX() {
+          return CONFIG.WALL_PADDING * CONFIG.PET_SCALE;
+        }
+
+        get maxX() {
+          const pad = CONFIG.WALL_PADDING * CONFIG.PET_SCALE;
+          return Math.max(pad + 20, this.viewportW - pad);
+        }
+
+        get altitude() {
+          return Math.max(0, this.floorCenterY - (this.y + this.bobOffset));
+        }
+
+        resize(w, h) {
+          this.viewportW = w;
+          this.viewportH = h;
+          if (this.x === 0 && this.y === 0) {
+            this.reset();
+          } else {
+            this.x = Math.min(this.maxX, Math.max(this.minX, this.x));
+            this.y = Math.min(this.floorCenterY, Math.max(52, this.y));
+          }
+        }
+
+        reset() {
+          this.x = this.viewportW * (CONFIG.INITIAL_X_RATIO || 0.5);
+          this.y = this.restY;
+          this.vx = 0;
+          this.vy = 0;
+          this.facing = CONFIG.INITIAL_X_RATIO && CONFIG.INITIAL_X_RATIO > 0.6 ? -1 : 1;
+          this.rotation = 0;
+          this.targetRotation = 0;
+          this.triggerSquash(1.16, 0.86);
+        }
+
+        triggerSquash(sx, sy) {
+          this.scaleX = sx;
+          this.scaleY = sy;
+        }
+
+        updateSprings(dt) {
+          // Squash & Stretch 回到 (1, 1)
+          const stiffness = 240;
+          const damping = 15;
+          const ax = (1 - this.scaleX) * stiffness - this.scaleVX * damping;
+          const ay = (1 - this.scaleY) * stiffness - this.scaleVY * damping;
+          this.scaleVX += ax * dt;
+          this.scaleVY += ay * dt;
+          this.scaleX += this.scaleVX * dt;
+          this.scaleY += this.scaleVY * dt;
+
+          // 平滑倾斜角度
+          const rotBlend = 1 - Math.exp(-12 * dt);
+          this.rotation += (this.targetRotation - this.rotation) * rotBlend;
+        }
+
+        stepFall(dt) {
+          const result = {
+            landed: false,
+            impactSpeed: 0,
+            hitWall: false,
+            wallSpeed: 0
+          };
+
+          this.vy += CONFIG.GRAVITY * dt;
+          this.vx *= Math.pow(CONFIG.AIR_DRAG, dt * 60);
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+
+          // 空中轻微朝向速度方向并倾斜
+          if (Math.abs(this.vx) > 40) {
+            this.facing = this.vx >= 0 ? 1 : -1;
+          }
+          this.targetRotation = Math.max(-0.48, Math.min(0.48, this.vx * 0.00055));
+
+          // 左右边界撞墙反弹
+          if (this.x < this.minX) {
+            this.x = this.minX;
+            const speed = Math.abs(this.vx);
+            if (speed > 80) {
+              result.hitWall = true;
+              result.wallSpeed = speed;
+              this.triggerSquash(0.76, 1.24);
+            }
+            this.vx = speed * CONFIG.WALL_BOUNCE;
+            this.facing = 1;
+          } else if (this.x > this.maxX) {
+            this.x = this.maxX;
+            const speed = Math.abs(this.vx);
+            if (speed > 80) {
+              result.hitWall = true;
+              result.wallSpeed = speed;
+              this.triggerSquash(0.76, 1.24);
+            }
+            this.vx = -speed * CONFIG.WALL_BOUNCE;
+            this.facing = -1;
+          }
+
+          // 顶部边界反弹
+          const minY = 56;
+          if (this.y < minY) {
+            this.y = minY;
+            if (this.vy < -100) {
+              this.triggerSquash(1.22, 0.78);
+            }
+            this.vy = Math.abs(this.vy) * CONFIG.CEILING_BOUNCE;
+          }
+
+          // 底部地面碰撞与弹性反弹
+          if (this.y >= this.floorCenterY) {
+            this.y = this.floorCenterY;
+            const impactVy = Math.abs(this.vy);
+
+            if (impactVy > 135) {
+              // 根据撞击速度产生明显压扁与弹性回弹
+              const strength = Math.min(1, impactVy / 1000);
+              this.triggerSquash(1 + 0.38 * strength, 1 - 0.34 * strength);
+              this.vy = -impactVy * CONFIG.FLOOR_BOUNCE;
+              this.vx *= 0.72;
+              result.impactSpeed = impactVy;
+            } else {
+              // 速度衰减完毕，稳定落地
+              this.vy = 0;
+              this.vx *= 0.5;
+              this.targetRotation = 0;
+              result.landed = true;
+              result.impactSpeed = impactVy;
+            }
+          }
+
+          return result;
+        }
+      }
+
+      /* ======================================================================
+       * 2.5 ThemeManager / SoundFX / TodoManager / ReminderManager / SystemMonitor
+       * ====================================================================== */
+      const THEMES = {
+        cyan: {
+          id: "cyan",
+          name: "霓虹青",
+          main: "#00f0ff",
+          soft: "#a5f3fc",
+          uiAccent: "#0891b2",
+          uiGlow: "rgba(0, 229, 255, 0.28)",
+          shellStops: ["#546175", "#323b4a", "#1b222e", "#0f141c"],
+          zzzColor: "#0891b2",
+          heartColor: "#ff5da2"
+        },
+        violet: {
+          id: "violet",
+          name: "赛博紫",
+          main: "#c084fc",
+          soft: "#f0abfc",
+          uiAccent: "#9333ea",
+          uiGlow: "rgba(192, 132, 252, 0.32)",
+          shellStops: ["#564d6d", "#332c46", "#1d182b", "#110e19"],
+          zzzColor: "#9333ea",
+          heartColor: "#f472b6"
+        },
+        gold: {
+          id: "gold",
+          name: "黑金",
+          main: "#facc15",
+          soft: "#fef08a",
+          uiAccent: "#ca8a04",
+          uiGlow: "rgba(250, 204, 21, 0.32)",
+          shellStops: ["#524d41", "#2f2b22", "#1a1712", "#0f0d0a"],
+          zzzColor: "#ca8a04",
+          heartColor: "#fb7185"
+        },
+        pink: {
+          id: "pink",
+          name: "樱花粉",
+          main: "#ff66a8",
+          soft: "#fbcfe8",
+          uiAccent: "#db2777",
+          uiGlow: "rgba(255, 102, 168, 0.32)",
+          shellStops: ["#66505c", "#3e2e37", "#241920", "#160f13"],
+          zzzColor: "#db2777",
+          heartColor: "#00f0ff"
+        }
+      };
+
+      class ThemeManager {
+        constructor() {
+          const saved = this.load();
+          this.current = THEMES[saved] || THEMES.cyan;
+          this.applyCssVars();
+        }
+
+        load() {
+          try {
+            return localStorage.getItem("neon_pet_theme") || "cyan";
+          } catch (_) {
+            return "cyan";
+          }
+        }
+
+        setTheme(themeId) {
+          if (!THEMES[themeId]) return;
+          this.current = THEMES[themeId];
+          try {
+            localStorage.setItem("neon_pet_theme", themeId);
+          } catch (_) {}
+          this.applyCssVars();
+        }
+
+        applyCssVars() {
+          const root = document.documentElement.style;
+          root.setProperty("--accent", this.current.uiAccent);
+          root.setProperty("--accent-glow", this.current.uiGlow);
+        }
+      }
+
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = this.loadMuted();
+          this.lastBounceAt = 0;
+        }
+
+        loadMuted() {
+          try {
+            return localStorage.getItem("neon_pet_muted") === "1";
+          } catch (_) {
+            return false;
+          }
+        }
+
+        setMuted(muted) {
+          this.muted = Boolean(muted);
+          try {
+            localStorage.setItem("neon_pet_muted", this.muted ? "1" : "0");
+          } catch (_) {}
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!this.ctx) {
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        tone(freqStart, freqEnd, duration, type = "sine", gainPeak = 0.06, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + Math.min(0.015, duration * 0.25));
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playClick() {
+          this.tone(760, 1080, 0.06, "triangle", 0.035);
+        }
+
+        playHappy() {
+          this.tone(620, 880, 0.09, "sine", 0.055, 0);
+          this.tone(880, 1260, 0.12, "triangle", 0.05, 0.07);
+        }
+
+        playWake() {
+          this.tone(420, 740, 0.1, "sine", 0.05, 0);
+          this.tone(740, 1020, 0.11, "sine", 0.045, 0.08);
+        }
+
+        playPickup() {
+          this.tone(360, 620, 0.09, "triangle", 0.045);
+        }
+
+        playBounce(strength = 0.5) {
+          const now = performance.now();
+          if (now - this.lastBounceAt < 90) return;
+          this.lastBounceAt = now;
+          const gain = 0.025 + Math.min(1, strength) * 0.045;
+          this.tone(180 + strength * 80, 85, 0.11, "sine", gain);
+        }
+
+        playBonk() {
+          this.tone(240, 95, 0.13, "sawtooth", 0.04);
+        }
+
+        playDizzy() {
+          this.tone(540, 340, 0.12, "sine", 0.045, 0);
+          this.tone(420, 620, 0.12, "sine", 0.045, 0.1);
+          this.tone(520, 280, 0.16, "triangle", 0.04, 0.2);
+        }
+
+        playTodoDone() {
+          this.tone(523, 523, 0.08, "triangle", 0.05, 0);
+          this.tone(659, 659, 0.08, "triangle", 0.05, 0.07);
+          this.tone(784, 1046, 0.16, "sine", 0.06, 0.14);
+        }
+
+        playReminder() {
+          this.tone(660, 660, 0.11, "sine", 0.055, 0);
+          this.tone(880, 880, 0.11, "sine", 0.055, 0.14);
+          this.tone(1100, 1100, 0.2, "triangle", 0.05, 0.28);
+        }
+      }
+
+      class TodoManager {
+        constructor(onCompleteReward, onChange) {
+          this.onCompleteReward = onCompleteReward;
+          this.onChange = onChange;
+          this.items = this.load();
+        }
+
+        load() {
+          try {
+            const raw = localStorage.getItem("neon_pet_todos");
+            if (raw !== null) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) return parsed;
+            }
+          } catch (_) {}
+          return [
+            { id: "init-1", text: "试试双击摸头和高速甩飞", done: false },
+            { id: "init-2", text: "完成一条待办领机器人比心", done: false }
+          ];
+        }
+
+        save() {
+          try {
+            localStorage.setItem("neon_pet_todos", JSON.stringify(this.items));
+          } catch (_) {}
+        }
+
+        add(text) {
+          const clean = String(text || "").trim();
+          if (!clean) return;
+          this.items.unshift({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            text: clean,
+            done: false
+          });
+          this.save();
+          if (this.onChange) this.onChange();
+        }
+
+        toggle(id) {
+          const item = this.items.find((it) => it.id === id);
+          if (!item) return;
+          item.done = !item.done;
+          this.save();
+          if (item.done && this.onCompleteReward) {
+            this.onCompleteReward(item);
+          }
+          if (this.onChange) this.onChange();
+        }
+
+        remove(id) {
+          this.items = this.items.filter((it) => it.id !== id);
+          this.save();
+          if (this.onChange) this.onChange();
+        }
+
+        clearDone() {
+          this.items = this.items.filter((it) => !it.done);
+          this.save();
+          if (this.onChange) this.onChange();
+        }
+      }
+
+      const REMINDER_ITEMS = [
+        { label: "喝水 💧", message: "该喝水啦 💧 补充能量！" },
+        { label: "护眼 👀", message: "护眼时间 👀 远眺 20 秒吧" },
+        { label: "起身活动 🧘", message: "久坐提醒 🧘 起来伸个懒腰~" }
+      ];
+
+      class ReminderManager {
+        constructor(fsm, effects, sound, onChange) {
+          this.fsm = fsm;
+          this.effects = effects;
+          this.sound = sound;
+          this.onChange = onChange;
+
+          const saved = this.load();
+          this.enabled = saved.enabled;
+          this.intervalMin = saved.intervalMin;
+          this.remainingSec = this.intervalMin * 60;
+          this.nextIndex = 0;
+          this.active = false;
+          this.lastDisplaySec = -1;
+        }
+
+        load() {
+          try {
+            const raw = localStorage.getItem("neon_pet_reminder");
+            if (raw) {
+              const p = JSON.parse(raw);
+              return {
+                enabled: p.enabled !== false,
+                intervalMin: [30, 45, 60].includes(Number(p.intervalMin)) ? Number(p.intervalMin) : 45
+              };
+            }
+          } catch (_) {}
+          return { enabled: true, intervalMin: 45 };
+        }
+
+        save() {
+          try {
+            localStorage.setItem(
+              "neon_pet_reminder",
+              JSON.stringify({ enabled: this.enabled, intervalMin: this.intervalMin })
+            );
+          } catch (_) {}
+        }
+
+        setEnabled(enabled) {
+          this.enabled = Boolean(enabled);
+          this.save();
+          if (this.onChange) this.onChange();
+        }
+
+        setIntervalMin(min) {
+          if (![30, 45, 60].includes(min)) return;
+          this.intervalMin = min;
+          if (!this.active) {
+            this.remainingSec = min * 60;
+          }
+          this.save();
+          if (this.onChange) this.onChange();
+        }
+
+        get nextLabel() {
+          return REMINDER_ITEMS[this.nextIndex % REMINDER_ITEMS.length].label;
+        }
+
+        formatCountdown() {
+          if (this.active) return "等待打卡";
+          const total = Math.max(0, Math.ceil(this.remainingSec));
+          const m = Math.floor(total / 60);
+          const s = total % 60;
+          return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        }
+
+        triggerNow() {
+          const item = REMINDER_ITEMS[this.nextIndex % REMINDER_ITEMS.length];
+          this.active = true;
+          this.remainingSec = 0;
+          this.fsm.recordInteraction();
+          this.fsm.transition("happy", { force: true, silent: true });
+          this.effects.say(item.message, 4.8);
+          if (this.sound) this.sound.playReminder();
+          if (this.onChange) this.onChange();
+        }
+
+        checkIn() {
+          if (!this.active) return false;
+          this.active = false;
+          this.nextIndex = (this.nextIndex + 1) % REMINDER_ITEMS.length;
+          this.remainingSec = this.intervalMin * 60;
+          this.fsm.recordInteraction();
+          this.fsm.transition("happy", { force: true, silent: true });
+          this.effects.spawnHearts(this.fsm.physics.x, this.fsm.physics.y, 5);
+          this.effects.say("打卡成功！继续加油 ✨", 2.4);
+          if (this.sound) this.sound.playHappy();
+          if (this.onChange) this.onChange();
+          return true;
+        }
+
+        update(dt) {
+          if (!this.enabled || this.active) return;
+          this.remainingSec -= dt;
+          if (this.remainingSec <= 0) {
+            this.triggerNow();
+            return;
+          }
+          const sec = Math.ceil(this.remainingSec);
+          if (sec !== this.lastDisplaySec) {
+            this.lastDisplaySec = sec;
+            if (this.onChange) this.onChange();
+          }
+        }
+      }
+
+      class SystemMonitor {
+        constructor(onChange) {
+          this.onChange = onChange;
+          this.cpu = null;
+          this.mem = null;
+          this.battery = null;
+          this.charging = true;
+          this.hasRealBattery = false;
+          this.hasExternalBattery = false;
+          this.externalMode = false;
+          this.simulated = false;
+          this.simValues = { cpu: 90, mem: 55, battery: 18 };
+          this.alertLevel = "normal";
+          this.sweatTimer = 0;
+          this.alertBubbleTimer = 2.0;
+          this.memPollTimer = 0;
+
+          this.initBattery();
+          this.pollMemory();
+        }
+
+        initBattery() {
+          if (typeof navigator !== "undefined" && typeof navigator.getBattery === "function") {
+            navigator.getBattery().then((bat) => {
+              this.hasRealBattery = true;
+              const sync = () => {
+                if (this.hasExternalBattery || this.simulated) return;
+                this.battery = Math.round(bat.level * 100);
+                this.charging = Boolean(bat.charging);
+                this.recomputeAlert();
+                if (this.onChange) this.onChange();
+              };
+              sync();
+              bat.addEventListener("levelchange", sync);
+              bat.addEventListener("chargingchange", sync);
+            }).catch(() => {});
+          }
+        }
+
+        pollMemory() {
+          if (this.externalMode || this.simulated) return;
+          if (typeof performance !== "undefined" && performance.memory) {
+            const { usedJSHeapSize, jsHeapSizeLimit } = performance.memory;
+            if (jsHeapSizeLimit > 0) {
+              this.mem = Math.min(100, Math.round((usedJSHeapSize / jsHeapSizeLimit) * 100));
+            }
+          }
+        }
+
+        setSimulated(enabled) {
+          this.simulated = Boolean(enabled);
+          if (this.simulated) {
+            this.externalMode = false;
+            this.cpu = this.simValues.cpu;
+            this.mem = this.simValues.mem;
+            this.battery = this.simValues.battery;
+            this.charging = false;
+          } else {
+            this.cpu = null;
+            this.mem = null;
+            this.pollMemory();
+            if (!this.hasRealBattery) this.battery = null;
+            this.initBattery();
+          }
+          this.alertBubbleTimer = 0.6;
+          this.recomputeAlert();
+          if (this.onChange) this.onChange();
+        }
+
+        setSimValues(partial) {
+          Object.assign(this.simValues, partial);
+          if (this.simulated) {
+            this.cpu = this.simValues.cpu;
+            this.mem = this.simValues.mem;
+            this.battery = this.simValues.battery;
+            this.charging = false;
+            this.recomputeAlert();
+            if (this.onChange) this.onChange();
+          }
+        }
+
+        updateExternalStats({ cpu, mem, battery, charging } = {}) {
+          this.externalMode = true;
+          this.simulated = false;
+          if (typeof cpu === "number") this.cpu = Math.max(0, Math.min(100, Math.round(cpu)));
+          if (typeof mem === "number") this.mem = Math.max(0, Math.min(100, Math.round(mem)));
+          if (typeof battery === "number") {
+            this.hasExternalBattery = true;
+            this.battery = Math.max(0, Math.min(100, Math.round(battery)));
+          }
+          if (typeof charging === "boolean") this.charging = charging;
+          this.recomputeAlert();
+          if (this.onChange) this.onChange();
+        }
+
+        recomputeAlert() {
+          if (this.cpu !== null && this.cpu >= 85) {
+            this.alertLevel = "overheat";
+          } else if (this.battery !== null && this.battery <= 20 && !this.charging) {
+            this.alertLevel = "lowBattery";
+          } else if (this.mem !== null && this.mem >= 85) {
+            this.alertLevel = "memHigh";
+          } else {
+            this.alertLevel = "normal";
+          }
+        }
+
+        update(dt, physics, effects, fsm) {
+          this.memPollTimer += dt;
+          if (this.memPollTimer >= 5) {
+            this.memPollTimer = 0;
+            this.pollMemory();
+            this.recomputeAlert();
+            if (this.onChange) this.onChange();
+          }
+
+          if (this.alertLevel === "normal" || fsm.state === "sleep") {
+            this.alertBubbleTimer = Math.min(this.alertBubbleTimer, 1.5);
+            return;
+          }
+
+          if (this.alertLevel === "overheat") {
+            this.sweatTimer += dt;
+            if (this.sweatTimer >= 0.28) {
+              this.sweatTimer = 0;
+              effects.spawnSweat(physics.x, physics.y + physics.bobOffset);
+            }
+          }
+
+          this.alertBubbleTimer -= dt;
+          if (this.alertBubbleTimer <= 0 && !effects.bubble) {
+            if (this.alertLevel === "overheat") {
+              effects.say(`主机发烧啦！CPU ${this.cpu}% 🔥`, 2.8);
+              this.alertBubbleTimer = 7.0;
+            } else if (this.alertLevel === "lowBattery") {
+              effects.say(`电量告急 ${this.battery}% ⚡ 求充电...`, 2.8);
+              this.alertBubbleTimer = 9.0;
+            } else if (this.alertLevel === "memHigh") {
+              effects.say(`内存快满啦 ${this.mem}% 💾`, 2.8);
+              this.alertBubbleTimer = 9.0;
+            }
+          }
+        }
+      }
+
+      /* ======================================================================
+       * 3. EffectsManager — 爱心、星星、Zzz 气泡、喷射火花与短语气泡
+       * ====================================================================== */
+      class EffectsManager {
+        constructor() {
+          this.particles = [];
+          this.trails = [];
+          this.bubble = null;
+          this.zSpawnTimer = 0;
+          this.sparkSpawnTimer = 0;
+          this.trailSpawnTimer = 0;
+        }
+
+        addTrail(x, y, rotation, scaleX, scaleY, facing) {
+          this.trails.push({
+            x,
+            y,
+            rotation,
+            scaleX,
+            scaleY,
+            facing,
+            life: 0.18,
+            maxLife: 0.18
+          });
+          if (this.trails.length > 7) {
+            this.trails.shift();
+          }
+        }
+
+        say(text, duration = 2.4) {
+          this.bubble = {
+            text,
+            life: duration,
+            maxLife: duration
+          };
+        }
+
+        sayRandom(category, duration = 2.4) {
+          const list = CONFIG.BUBBLE_POOL[category];
+          if (!list || list.length === 0) return;
+          const text = list[Math.floor(Math.random() * list.length)];
+          this.say(text, duration);
+        }
+
+        spawnHearts(x, y, count = 4) {
+          const s = CONFIG.PET_SCALE;
+          for (let i = 0; i < count; i++) {
+            this.particles.push({
+              type: "heart",
+              x: x + (Math.random() - 0.5) * 44 * s,
+              y: y - 34 * s + (Math.random() - 0.5) * 14 * s,
+              vx: (Math.random() - 0.5) * 46,
+              vy: -55 - Math.random() * 45,
+              size: (8 + Math.random() * 6) * Math.max(0.72, s),
+              life: 1.0 + Math.random() * 0.45,
+              maxLife: 1.45,
+              color: Math.random() > 0.35 ? "#ff5da2" : "#00e5ff"
+            });
+          }
+        }
+
+        spawnZzz(x, y, facing) {
+          const s = CONFIG.PET_SCALE;
+          this.particles.push({
+            type: "zzz",
+            x: x + facing * 24 * s + (Math.random() - 0.5) * 8 * s,
+            y: y - 36 * s,
+            vx: facing * 14 + (Math.random() - 0.5) * 10,
+            vy: -28 - Math.random() * 14,
+            size: (11 + Math.random() * 7) * Math.max(0.78, s),
+            life: 2.1,
+            maxLife: 2.1,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        spawnSweat(x, y) {
+          const s = CONFIG.PET_SCALE;
+          const side = Math.random() < 0.5 ? -1 : 1;
+          this.particles.push({
+            type: "sweat",
+            x: x + side * (22 + Math.random() * 18) * s,
+            y: y - 34 * s + Math.random() * 8 * s,
+            vx: side * (12 + Math.random() * 14),
+            vy: -26 - Math.random() * 20,
+            size: (4 + Math.random() * 2.5) * Math.max(0.75, s),
+            life: 0.72 + Math.random() * 0.25,
+            maxLife: 0.97,
+            color: Math.random() > 0.4 ? "#ff7875" : "#ffa940"
+          });
+        }
+
+        spawnSpark(x, y, intensity = 1, vx = 0, accentMain = "#00f0ff", accentSoft = "#e0f2fe") {
+          const s = CONFIG.PET_SCALE;
+          const speedRatio = Math.min(1.5, Math.abs(vx) / 360);
+          const exhaustX = -vx * 0.28 + (Math.random() - 0.5) * 32 * intensity * s;
+          const exhaustY = (28 + Math.random() * 34 * intensity + speedRatio * 12) * Math.max(0.7, s);
+          this.particles.push({
+            type: "spark",
+            x: x - Math.sign(vx) * (speedRatio * 12 * s) + (Math.random() - 0.5) * 26 * s,
+            y: y + 40 * s + Math.random() * 6 * s,
+            vx: exhaustX,
+            vy: exhaustY,
+            size: (1.8 + Math.random() * 2.2 + speedRatio * 0.8) * Math.max(0.72, s),
+            life: 0.3 + Math.random() * 0.2,
+            maxLife: 0.5,
+            color: speedRatio > 0.65 && Math.random() > 0.45 ? accentSoft : accentMain
+          });
+        }
+
+        spawnImpactPuff(x, y, count = 6, color = "#7dd3fc") {
+          const s = CONFIG.PET_SCALE;
+          for (let i = 0; i < count; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            this.particles.push({
+              type: "spark",
+              x: x + side * (12 + Math.random() * 18) * s,
+              y: y,
+              vx: side * (45 + Math.random() * 75) * Math.max(0.7, s),
+              vy: (-15 - Math.random() * 35) * Math.max(0.7, s),
+              size: (2.5 + Math.random() * 2.5) * Math.max(0.72, s),
+              life: 0.35 + Math.random() * 0.2,
+              maxLife: 0.55,
+              color
+            });
+          }
+        }
+
+        update(dt, physics, stateName, theme = THEMES.cyan) {
+          // 气泡生命周期
+          if (this.bubble) {
+            this.bubble.life -= dt;
+            if (this.bubble.life <= 0) {
+              this.bubble = null;
+            }
+          }
+
+          // 喷射环微火花（高速移动时喷射更快、尾焰更炫）
+          const moveSpeed = Math.hypot(physics.vx, physics.vy);
+          const isDashing = (stateName === "follow" || stateName === "fall") && moveSpeed > 220;
+          const sparkRate = stateName === "sleep" ? 0.36 : isDashing ? 0.035 : stateName === "drag" ? 0.08 : 0.12;
+          this.sparkSpawnTimer += dt;
+          if (this.sparkSpawnTimer >= sparkRate) {
+            this.sparkSpawnTimer = 0;
+            this.spawnSpark(
+              physics.x,
+              physics.y + physics.bobOffset,
+              isDashing ? 1.65 : stateName === "drag" ? 1.45 : 1,
+              physics.vx,
+              theme.main,
+              theme.soft
+            );
+          }
+
+          // 高速追鼠标/抛射时的霓虹残影
+          if ((stateName === "follow" || stateName === "fall") && moveSpeed > 230) {
+            this.trailSpawnTimer += dt;
+            if (this.trailSpawnTimer >= 0.025) {
+              this.trailSpawnTimer = 0;
+              this.addTrail(
+                physics.x,
+                physics.y + physics.bobOffset,
+                physics.rotation,
+                physics.scaleX,
+                physics.scaleY,
+                physics.facing
+              );
+            }
+          } else {
+            this.trailSpawnTimer = 0.025;
+          }
+
+          for (let i = this.trails.length - 1; i >= 0; i--) {
+            this.trails[i].life -= dt;
+            if (this.trails[i].life <= 0) {
+              this.trails.splice(i, 1);
+            }
+          }
+
+          // 打盹时飘出 Zzz
+          if (stateName === "sleep") {
+            this.zSpawnTimer += dt;
+            if (this.zSpawnTimer >= 0.95) {
+              this.zSpawnTimer = 0;
+              this.spawnZzz(physics.x, physics.y + physics.bobOffset, physics.facing);
+            }
+          } else {
+            this.zSpawnTimer = 0.7;
+          }
+
+          // 更新粒子
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.life -= dt;
+            if (p.life <= 0) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.type === "zzz") {
+              p.x += Math.sin((p.maxLife - p.life) * 4 + p.phase) * 14 * dt;
+            }
+          }
+        }
+      }
+
+      /* ======================================================================
+       * 4. PetFSM — 清晰可扩展的 8 状态有限状态机
+       * ====================================================================== */
+      class PetFSM {
+        constructor(physics, effects, onStateChange, sound = null) {
+          this.physics = physics;
+          this.effects = effects;
+          this.onStateChange = onStateChange;
+          this.sound = sound;
+
+          this.state = "idle";
+          this.stateTime = 0;
+          this.totalTime = 0;
+
+          this.followMouse = false;
+          this.mouseX = window.innerWidth * 0.5;
+          this.mouseY = window.innerHeight * 0.5;
+          this.lastInteractionTime = performance.now();
+
+          // 行为内部状态
+          this.idleDuration = 3.2;
+          this.walkTargetX = 0;
+          this.pendingDizzy = false;
+          this.happyHopped = false;
+          this.dragPreviewMode = false;
+          this.dragPreviewAnchorX = 0;
+          this.dragPreviewAnchorY = 0;
+          this.nextRandomBubbleTime = 6.5;
+
+          // 眨眼计时器
+          this.blinkTimer = 0;
+          this.nextBlinkAt = 2.6;
+          this.isBlinking = false;
+        }
+
+        recordInteraction() {
+          this.lastInteractionTime = performance.now();
+        }
+
+        setFollowMouse(enabled) {
+          this.followMouse = Boolean(enabled);
+          this.recordInteraction();
+          if (this.followMouse && (this.state === "idle" || this.state === "walk")) {
+            this.transition("follow");
+          } else if (!this.followMouse && this.state === "follow") {
+            this.transition("idle");
+          }
+        }
+
+        transition(newState, options = {}) {
+          if (this.state === newState && !options.force) return;
+
+          const prev = this.state;
+          this.state = newState;
+          this.stateTime = 0;
+          this.dragPreviewMode = Boolean(options.preview);
+
+          switch (newState) {
+            case "idle":
+              this.idleDuration = 2.8 + Math.random() * 3.4;
+              this.physics.targetRotation = 0;
+              break;
+
+            case "walk": {
+              const span = 120 + Math.random() * 220;
+              const dir = Math.random() < 0.5 ? -1 : 1;
+              let target = this.physics.x + dir * span;
+              if (target < this.physics.minX + 20) {
+                target = this.physics.x + span;
+              } else if (target > this.physics.maxX - 20) {
+                target = this.physics.x - span;
+              }
+              this.walkTargetX = Math.max(
+                this.physics.minX + 8,
+                Math.min(this.physics.maxX - 8, target)
+              );
+              this.physics.facing = this.walkTargetX >= this.physics.x ? 1 : -1;
+              break;
+            }
+
+            case "follow":
+              this.physics.vx = 0;
+              break;
+
+            case "happy":
+              this.happyHopped = false;
+              this.physics.vx = 0;
+              this.physics.vy = -290;
+              this.physics.triggerSquash(0.84, 1.2);
+              this.effects.spawnHearts(this.physics.x, this.physics.y, 4);
+              if (!options.silent) {
+                if (options.wake) {
+                  this.effects.sayRandom("wake", 2.0);
+                  if (this.sound) this.sound.playWake();
+                } else {
+                  if (prev !== "happy") this.effects.sayRandom("happy", 2.1);
+                  if (this.sound) this.sound.playHappy();
+                }
+              }
+              break;
+
+            case "drag":
+              this.pendingDizzy = false;
+              this.physics.vx = 0;
+              this.physics.vy = 0;
+              this.physics.triggerSquash(0.92, 1.12);
+              if (this.sound) this.sound.playPickup();
+              if (this.dragPreviewMode) {
+                this.dragPreviewAnchorX = this.physics.x;
+                this.dragPreviewAnchorY = Math.min(this.physics.y, this.physics.restY - 90);
+              }
+              break;
+
+            case "fall":
+              if (options.dropFromAir && this.physics.y > this.physics.restY - 110) {
+                this.physics.y = Math.max(90, this.physics.restY - 190);
+                this.physics.vy = 0;
+              }
+              this.pendingDizzy = Boolean(options.pendingDizzy);
+              break;
+
+            case "dizzy":
+              this.pendingDizzy = false;
+              this.physics.vx = 0;
+              this.physics.vy = 0;
+              this.physics.triggerSquash(1.18, 0.85);
+              this.effects.sayRandom("dizzy", 2.6);
+              if (this.sound) this.sound.playDizzy();
+              break;
+
+            case "sleep":
+              this.physics.vx = 0;
+              this.physics.vy = 0;
+              this.physics.targetRotation = 0;
+              this.effects.sayRandom("sleep", 2.2);
+              this.effects.spawnZzz(this.physics.x, this.physics.y, this.physics.facing);
+              break;
+          }
+
+          if (this.onStateChange) {
+            this.onStateChange(this.state);
+          }
+        }
+
+        // 控制面板触发的状态预览
+        previewState(targetState) {
+          this.recordInteraction();
+          switch (targetState) {
+            case "follow":
+              this.followMouse = true;
+              this.transition("follow", { force: true });
+              break;
+            case "drag":
+              this.transition("drag", { force: true, preview: true });
+              break;
+            case "fall":
+              this.transition("fall", { force: true, dropFromAir: true });
+              break;
+            case "happy":
+              this.transition("happy", { force: true });
+              break;
+            case "dizzy":
+              this.transition("dizzy", { force: true });
+              break;
+            case "sleep":
+              this.transition("sleep", { force: true });
+              break;
+            default:
+              this.transition(targetState, { force: true });
+              break;
+          }
+        }
+
+        updateBlink(dt) {
+          this.blinkTimer += dt;
+          if (!this.isBlinking && this.blinkTimer >= this.nextBlinkAt) {
+            this.isBlinking = true;
+            this.blinkTimer = 0;
+          } else if (this.isBlinking && this.blinkTimer >= 0.13) {
+            this.isBlinking = false;
+            this.blinkTimer = 0;
+            this.nextBlinkAt = 2.4 + Math.random() * 3.4;
+          }
+        }
+
+        update(dt, nowMs) {
+          this.totalTime += dt;
+          this.stateTime += dt;
+          this.updateBlink(dt);
+
+          const p = this.physics;
+          const inactiveMs = nowMs - this.lastInteractionTime;
+
+          // 随机短气泡彩蛋（待机或闲逛时偶尔触发）
+          if (
+            (this.state === "idle" || this.state === "walk") &&
+            this.totalTime >= this.nextRandomBubbleTime &&
+            !this.effects.bubble
+          ) {
+            this.effects.sayRandom("idle", 2.3);
+            this.nextRandomBubbleTime = this.totalTime + 8 + Math.random() * 9;
+          }
+
+          // 自动悬浮平滑高度
+          const targetRestY = this.state === "sleep" ? p.sleepY : p.restY;
+          const hoverBlend = 1 - Math.exp(-8 * dt);
+
+          switch (this.state) {
+            case "idle": {
+              p.bobOffset = Math.sin(this.totalTime * 2.8) * 6;
+              p.y += (targetRestY - p.y) * hoverBlend;
+              p.vx *= 0.78;
+              if (Math.abs(p.vx) < 2) p.vx = 0;
+              // 偶尔轻轻晃动一下
+              p.targetRotation = Math.sin(this.totalTime * 1.45) * 0.045;
+
+              if (inactiveMs >= CONFIG.SLEEP_TIMEOUT_MS) {
+                this.transition("sleep");
+                return;
+              }
+              if (this.followMouse) {
+                this.transition("follow");
+                return;
+              }
+              if (this.stateTime >= this.idleDuration) {
+                this.transition("walk");
+              }
+              break;
+            }
+
+            case "walk": {
+              p.bobOffset = Math.sin(this.totalTime * 5.6) * 5;
+              p.y += (targetRestY - p.y) * hoverBlend;
+
+              const dx = this.walkTargetX - p.x;
+              if (Math.abs(dx) < 8 || this.stateTime > 5.5) {
+                this.transition("idle");
+                return;
+              }
+
+              const dir = Math.sign(dx);
+              p.facing = dir;
+              p.vx = dir * CONFIG.WALK_SPEED;
+              p.x += p.vx * dt;
+              p.targetRotation = dir * 0.095;
+
+              // 靠近左右边界自动转身
+              if (p.x <= p.minX) {
+                p.x = p.minX;
+                p.facing = 1;
+                this.walkTargetX = Math.min(p.maxX, p.x + 140);
+              } else if (p.x >= p.maxX) {
+                p.x = p.maxX;
+                p.facing = -1;
+                this.walkTargetX = Math.max(p.minX, p.x - 140);
+              }
+
+              if (inactiveMs >= CONFIG.SLEEP_TIMEOUT_MS) {
+                this.transition("sleep");
+                return;
+              }
+              if (this.followMouse) {
+                this.transition("follow");
+              }
+              break;
+            }
+
+            case "follow": {
+              p.bobOffset = Math.sin(this.totalTime * 4.2) * 5.5;
+              p.y += (targetRestY - p.y) * hoverBlend;
+
+              if (inactiveMs >= CONFIG.SLEEP_TIMEOUT_MS) {
+                this.transition("sleep");
+                return;
+              }
+              if (!this.followMouse) {
+                this.transition("idle");
+                return;
+              }
+
+              const diffX = this.mouseX - p.x;
+              if (Math.abs(diffX) > 4) {
+                p.facing = diffX >= 0 ? 1 : -1;
+              }
+
+              const absDiff = Math.abs(diffX);
+              let targetVx = 0;
+              if (absDiff > CONFIG.FOLLOW_STOP_DIST + CONFIG.FOLLOW_DEADZONE) {
+                const desiredDir = Math.sign(diffX);
+                const distToStop = absDiff - CONFIG.FOLLOW_STOP_DIST;
+                targetVx = desiredDir * Math.min(CONFIG.FOLLOW_SPEED, distToStop * 6.5);
+              }
+
+              const velBlend = 1 - Math.exp(-15 * dt);
+              p.vx += (targetVx - p.vx) * velBlend;
+              if (Math.abs(p.vx) < 1.5 && targetVx === 0) {
+                p.vx = 0;
+              }
+
+              p.x = Math.max(p.minX, Math.min(p.maxX, p.x + p.vx * dt));
+              if (p.x === p.minX || p.x === p.maxX) {
+                p.vx = 0;
+              }
+
+              if (Math.abs(p.vx) > 25) {
+                p.targetRotation = Math.max(-0.26, Math.min(0.26, p.vx * 0.00052));
+              } else {
+                p.targetRotation = Math.sin(this.totalTime * 2) * 0.03;
+              }
+              break;
+            }
+
+            case "happy": {
+              p.bobOffset = 0;
+              // 开心原地小跳
+              if (p.vy !== 0 || p.y < p.restY) {
+                p.vy += CONFIG.GRAVITY * 0.72 * dt;
+                p.y += p.vy * dt;
+                if (p.y >= p.restY) {
+                  p.y = p.restY;
+                  if (!this.happyHopped && Math.abs(p.vy) > 100) {
+                    this.happyHopped = true;
+                    p.vy = -170;
+                    p.triggerSquash(1.22, 0.8);
+                  } else {
+                    p.vy = 0;
+                    p.triggerSquash(1.16, 0.86);
+                  }
+                }
+              } else {
+                p.bobOffset = Math.sin(this.totalTime * 7.5) * 4;
+              }
+              p.targetRotation = Math.sin(this.stateTime * 14) * 0.11;
+
+              if (this.stateTime >= CONFIG.HAPPY_DURATION) {
+                this.transition(this.followMouse ? "follow" : "idle");
+              }
+              break;
+            }
+
+            case "drag": {
+              p.bobOffset = 0;
+              if (this.dragPreviewMode) {
+                // 控制面板预览 drag 时的模拟拎起晃动
+                const swayX = Math.sin(this.stateTime * 3.8) * 34;
+                const targetX = this.dragPreviewAnchorX + swayX;
+                const estVx = Math.cos(this.stateTime * 3.8) * 34 * 3.8;
+                p.x += (targetX - p.x) * (1 - Math.exp(-10 * dt));
+                p.y += (this.dragPreviewAnchorY - p.y) * (1 - Math.exp(-10 * dt));
+                p.targetRotation = Math.max(-0.32, Math.min(0.32, -estVx * 0.0022));
+                if (this.stateTime >= CONFIG.DRAG_PREVIEW_DURATION) {
+                  this.transition("fall");
+                }
+              }
+              break;
+            }
+
+            case "fall": {
+              p.bobOffset = 0;
+              const info = p.stepFall(dt);
+
+              if (info.hitWall) {
+                if (this.sound) this.sound.playBonk();
+                if (info.wallSpeed > CONFIG.DIZZY_WALL_IMPACT) {
+                  this.pendingDizzy = true;
+                  this.effects.sayRandom("bonk", 1.3);
+                }
+              }
+              if (info.impactSpeed > 150) {
+                this.effects.spawnImpactPuff(p.x, p.groundY, 6);
+                if (this.sound) this.sound.playBounce(info.impactSpeed / 900);
+              }
+
+              if (info.landed) {
+                if (this.pendingDizzy) {
+                  this.transition("dizzy");
+                } else {
+                  this.transition(this.followMouse ? "follow" : "idle");
+                }
+              }
+              break;
+            }
+
+            case "dizzy": {
+              p.bobOffset = Math.sin(this.stateTime * 6) * 2.5;
+              p.y += (p.floorCenterY - 8 - p.y) * (1 - Math.exp(-9 * dt));
+              p.targetRotation = Math.sin(this.stateTime * 11) * 0.16;
+
+              if (this.stateTime >= CONFIG.DIZZY_DURATION) {
+                p.triggerSquash(0.92, 1.1);
+                this.transition(this.followMouse ? "follow" : "idle");
+              }
+              break;
+            }
+
+            case "sleep": {
+              p.bobOffset = Math.sin(this.totalTime * 1.35) * 3.5;
+              p.y += (p.sleepY - p.y) * (1 - Math.exp(-4 * dt));
+              p.targetRotation = 0.03 * Math.sin(this.totalTime * 0.9);
+              break;
+            }
+          }
+
+          p.updateSprings(dt);
+        }
+      }
+
+      /* ======================================================================
+       * 5. PetRenderer — 纯 Canvas 2D 程序化绘制霓虹小机器人与像素 LED 脸
+       * ====================================================================== */
+      class PetRenderer {
+        constructor(canvas, themeManager) {
+          this.canvas = canvas;
+          this.themeManager = themeManager;
+          this.ctx = canvas.getContext("2d");
+          this.dpr = 1;
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+        }
+
+        hexToRgb(hex) {
+          const clean = hex.replace("#", "");
+          const n = parseInt(clean, 16);
+          return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+        }
+
+        resize() {
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.canvas.width = Math.floor(this.width * this.dpr);
+          this.canvas.height = Math.floor(this.height * this.dpr);
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        }
+
+        render(physics, fsm, effects, systemAlert = "normal", isThinking = false) {
+          const ctx = this.ctx;
+          ctx.clearRect(0, 0, this.width, this.height);
+
+          const renderX = physics.x;
+          const renderY = physics.y + physics.bobOffset;
+          const t = fsm.totalTime;
+          const accent = this.getAccentColors(fsm.state, physics.vx, systemAlert, t);
+
+          // 1. 地面投影阴影（随高度缩放淡化）
+          this.drawGroundShadow(ctx, renderX, physics.groundY, physics.altitude, accent);
+
+          // 2. 高速追随/抛射时的霓虹残影
+          this.drawAfterimages(ctx, effects.trails, accent);
+
+          // 3. 底部喷射火花粒子（绘于机器人后方/下方）
+          this.drawParticles(ctx, effects.particles, "spark", accent);
+
+          const s = CONFIG.PET_SCALE;
+
+          // 4. 机器人主体
+          ctx.save();
+          ctx.translate(renderX, renderY);
+          ctx.rotate(physics.rotation);
+          ctx.scale(physics.scaleX * s, physics.scaleY * s);
+
+          // 脚下等离子喷射器与双层反旋全息光环
+          this.drawThrusterRing(ctx, t, fsm.state, physics.vx, accent);
+
+          // 水平朝向翻转（左右对称机甲壳 + 眼神偏移）
+          ctx.save();
+          ctx.scale(physics.facing, 1);
+          this.drawAntenna(ctx, t, fsm.state, accent, isThinking);
+          this.drawSidePods(ctx, t, fsm.state, physics.vx, accent);
+          this.drawBodyShell(ctx, t, fsm.state, physics.vx, accent);
+          this.drawLedVisor(ctx, fsm, t, accent, isThinking);
+          ctx.restore();
+
+          ctx.restore();
+
+          // 5. 眩晕时头顶环绕的小星星
+          if (fsm.state === "dizzy") {
+            this.drawDizzyStars(ctx, renderX, renderY - 58 * s, t, accent);
+          }
+
+          // 6. 爱心、Zzz 与过热蒸汽/汗滴粒子
+          this.drawParticles(ctx, effects.particles, "heart", accent);
+          this.drawParticles(ctx, effects.particles, "zzz", accent);
+          this.drawParticles(ctx, effects.particles, "sweat", accent);
+
+          // 7. 随机短气泡 / 互动对话气泡
+          if (effects.bubble) {
+            this.drawSpeechBubble(ctx, renderX, renderY - 76 * s, effects.bubble, accent);
+          }
+        }
+
+        drawGroundShadow(ctx, x, groundY, altitude, accent) {
+          const s = CONFIG.PET_SCALE;
+          const factor = Math.max(0.28, 1 - altitude / 360);
+          const rx = 40 * s * factor;
+          const ry = 8.5 * s * factor;
+          const alpha = 0.24 * factor;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(x, groundY + 1, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`;
+          ctx.fill();
+
+          // 地面上微弱的主题反射光晕
+          ctx.beginPath();
+          ctx.ellipse(x, groundY + 1, rx * 0.72, ry * 0.55, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${accent.rgb}, ${(0.28 * factor).toFixed(3)})`;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        getAccentColors(stateName, vx = 0, systemAlert = "normal", t = 0) {
+          const theme = this.themeManager ? this.themeManager.current : THEMES.cyan;
+          if (systemAlert === "overheat" && stateName !== "sleep") {
+            const pulse = 0.8 + 0.2 * Math.sin(t * 14);
+            return {
+              main: "#ff4d4f",
+              soft: "#ffa940",
+              rgb: "255, 77, 79",
+              dim: pulse,
+              heart: "#ff85c0",
+              zzz: "#ff4d4f",
+              shellStops: theme.shellStops
+            };
+          }
+          if (systemAlert === "lowBattery" && stateName !== "sleep") {
+            const blink = 0.55 + 0.45 * Math.sin(t * 6);
+            return {
+              main: "#f59e0b",
+              soft: "#fde68a",
+              rgb: "245, 158, 11",
+              dim: blink,
+              heart: "#ff5da2",
+              zzz: "#d97706",
+              shellStops: theme.shellStops
+            };
+          }
+          if (stateName === "happy") {
+            return {
+              main: theme.heartColor,
+              soft: "#ffd6e7",
+              rgb: this.hexToRgb(theme.heartColor),
+              dim: 1,
+              heart: theme.heartColor,
+              zzz: theme.zzzColor,
+              shellStops: theme.shellStops
+            };
+          }
+          if (stateName === "sleep") {
+            return {
+              main: theme.uiAccent,
+              soft: theme.soft,
+              rgb: this.hexToRgb(theme.uiAccent),
+              dim: 0.48,
+              heart: theme.heartColor,
+              zzz: theme.zzzColor,
+              shellStops: theme.shellStops
+            };
+          }
+          if (stateName === "dizzy") {
+            return {
+              main: theme.main,
+              soft: "#facc15",
+              rgb: this.hexToRgb(theme.main),
+              dim: 0.95,
+              heart: theme.heartColor,
+              zzz: theme.zzzColor,
+              shellStops: theme.shellStops
+            };
+          }
+          const boost = Math.min(1, Math.abs(vx) / 360);
+          return {
+            main: theme.main,
+            soft: boost > 0.55 ? "#ffffff" : theme.soft,
+            rgb: this.hexToRgb(theme.main),
+            dim: 1,
+            heart: theme.heartColor,
+            zzz: theme.zzzColor,
+            shellStops: theme.shellStops
+          };
+        }
+
+        drawAfterimages(ctx, trails, accent) {
+          const s = CONFIG.PET_SCALE;
+          for (const tr of trails) {
+            const alpha = Math.max(0, (tr.life / tr.maxLife) * 0.24);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(tr.x, tr.y);
+            ctx.rotate(tr.rotation);
+            ctx.scale(tr.scaleX * s, tr.scaleY * s);
+
+            // 主体霓虹轮廓残影
+            ctx.fillStyle = accent.main;
+            ctx.shadowColor = accent.main;
+            ctx.shadowBlur = 12;
+            this.roundRect(ctx, -CONFIG.PET_BODY_W / 2, -CONFIG.PET_BODY_H / 2, CONFIG.PET_BODY_W, CONFIG.PET_BODY_H, 28);
+            ctx.fill();
+
+            // 尾焰光带残影
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = accent.soft;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.ellipse(0, 42, 22, 5.6, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        drawThrusterRing(ctx, t, stateName, vx = 0, accent) {
+          const isSleep = stateName === "sleep";
+          const isDrag = stateName === "drag";
+          const speedBoost = Math.min(1.4, Math.abs(vx) / 360);
+          const pulse = isSleep
+            ? 0.45 + 0.14 * Math.sin(t * 2)
+            : 0.8 + 0.2 * Math.sin(t * (isDrag || speedBoost > 0.5 ? 20 : 10));
+
+          const ringY = 41;
+          const rx = 25 * (0.94 + 0.08 * pulse);
+          const ry = 6.2;
+          const flameShiftX = -Math.max(-22, Math.min(22, vx * 0.042));
+
+          ctx.save();
+          // 金属喷口底座
+          ctx.fillStyle = "#161c26";
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 1.2;
+          this.roundRect(ctx, -18, 34, 36, 7, 3.5);
+          ctx.fill();
+          ctx.stroke();
+
+          // 外层等离子喷射光锥（随水平速度后倾拉伸）
+          const coneH = (isSleep ? 10 : isDrag ? 24 : 18) + speedBoost * 16;
+          const coneGrad = ctx.createLinearGradient(0, ringY - 2, flameShiftX, ringY + coneH);
+          coneGrad.addColorStop(0, `rgba(${accent.rgb}, ${(0.58 * pulse * accent.dim).toFixed(3)})`);
+          coneGrad.addColorStop(0.55, `rgba(${accent.rgb}, ${(0.22 * pulse * accent.dim).toFixed(3)})`);
+          coneGrad.addColorStop(1, `rgba(${accent.rgb}, 0)`);
+          ctx.beginPath();
+          ctx.moveTo(-rx * 0.68, ringY);
+          ctx.lineTo(rx * 0.68, ringY);
+          ctx.lineTo(flameShiftX + rx * 0.24, ringY + coneH);
+          ctx.lineTo(flameShiftX - rx * 0.24, ringY + coneH);
+          ctx.closePath();
+          ctx.fillStyle = coneGrad;
+          ctx.fill();
+
+          // 内层亮白青等离子核心
+          const coreH = coneH * 0.62;
+          const coreGrad = ctx.createLinearGradient(0, ringY - 1, flameShiftX * 0.6, ringY + coreH);
+          coreGrad.addColorStop(0, `rgba(224, 242, 254, ${(0.88 * pulse * accent.dim).toFixed(3)})`);
+          coreGrad.addColorStop(1, "rgba(0, 240, 255, 0)");
+          ctx.beginPath();
+          ctx.moveTo(-10, ringY - 1);
+          ctx.lineTo(10, ringY - 1);
+          ctx.lineTo(flameShiftX * 0.6, ringY + coreH);
+          ctx.closePath();
+          ctx.fillStyle = coreGrad;
+          ctx.fill();
+
+          // 外环：分段反旋全息光环 1
+          ctx.save();
+          ctx.translate(0, ringY);
+          ctx.scale(1, ry / rx);
+          ctx.rotate(t * (isSleep ? 0.6 : 2.8 + speedBoost * 2.5));
+          ctx.strokeStyle = accent.main;
+          ctx.shadowColor = accent.main;
+          ctx.shadowBlur = isSleep ? 6 : 15;
+          ctx.lineWidth = 4.2;
+          ctx.globalAlpha = 0.9 * accent.dim;
+          for (let i = 0; i < 3; i++) {
+            const start = (i * Math.PI * 2) / 3 + 0.14;
+            ctx.beginPath();
+            ctx.arc(0, 0, rx, start, start + 1.48);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 内环：反向旋转细全息光环 2
+          ctx.save();
+          ctx.translate(0, ringY + 7);
+          const innerRx = rx * 0.72;
+          ctx.scale(1, (ry * 0.68) / innerRx);
+          ctx.rotate(-t * (isSleep ? 0.5 : 3.6 + speedBoost * 3));
+          ctx.strokeStyle = accent.soft;
+          ctx.shadowColor = accent.main;
+          ctx.shadowBlur = isSleep ? 3 : 8;
+          ctx.lineWidth = 2.4;
+          ctx.globalAlpha = 0.72 * accent.dim;
+          for (let i = 0; i < 4; i++) {
+            const start = (i * Math.PI * 2) / 4 + 0.18;
+            ctx.beginPath();
+            ctx.arc(0, 0, innerRx, start, start + 0.98);
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.restore();
+        }
+
+        drawAntenna(ctx, t, stateName, accent, isThinking = false) {
+          const sway = Math.sin(t * (stateName === "dizzy" ? 14 : 3.6)) * 2.2;
+          const haloY = -49 + Math.sin(t * 2.8) * 1.4;
+
+          ctx.save();
+          // 两侧机甲尖耳 / 战术鳍饰
+          const drawFin = (side) => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(side * 20, -34);
+            ctx.lineTo(side * 34, -48);
+            ctx.lineTo(side * 39, -42);
+            ctx.lineTo(side * 34, -27);
+            ctx.closePath();
+            const finGrad = ctx.createLinearGradient(side * 20, -48, side * 38, -26);
+            finGrad.addColorStop(0, "#475569");
+            finGrad.addColorStop(1, "#1b2330");
+            ctx.fillStyle = finGrad;
+            ctx.fill();
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.42)";
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+
+            // 鳍饰霓虹锋刃灯
+            ctx.strokeStyle = accent.main;
+            ctx.shadowColor = accent.main;
+            ctx.shadowBlur = stateName === "sleep" ? 3 : 9;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(side * 25, -36);
+            ctx.lineTo(side * 34.5, -45);
+            ctx.stroke();
+            ctx.restore();
+          };
+          drawFin(-1);
+          drawFin(1);
+
+          // 顶冠中心信号基座 + 微型发光晶体
+          ctx.fillStyle = "#2b3444";
+          this.roundRect(ctx, -12, -41, 24, 7, 3);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = accent.main;
+          ctx.shadowColor = accent.main;
+          ctx.shadowBlur = stateName === "sleep" ? 4 : 11;
+          ctx.beginPath();
+          ctx.moveTo(sway * 0.4, -49);
+          ctx.lineTo(4.5 + sway * 0.2, -42);
+          ctx.lineTo(0, -39);
+          ctx.lineTo(-4.5 + sway * 0.2, -42);
+          ctx.closePath();
+          ctx.fill();
+
+          // 头顶悬浮旋转全息数据光环
+          ctx.save();
+          ctx.translate(sway * 0.35, haloY);
+          const haloRx = 22;
+          const haloRy = 4.8;
+          ctx.scale(1, haloRy / haloRx);
+          ctx.rotate(t * (isThinking ? 5.2 : stateName === "sleep" ? 0.4 : stateName === "dizzy" ? 6.5 : 1.9));
+          ctx.strokeStyle = accent.main;
+          ctx.shadowColor = accent.main;
+          ctx.shadowBlur = stateName === "sleep" ? 4 : 10;
+          ctx.lineWidth = 3.2;
+          ctx.globalAlpha = 0.8 * accent.dim;
+          for (let i = 0; i < 3; i++) {
+            const start = (i * Math.PI * 2) / 3 + 0.16;
+            ctx.beginPath();
+            ctx.arc(0, 0, haloRx, start, start + 1.32);
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.restore();
+        }
+
+        drawSidePods(ctx, t, stateName, vx = 0, accent) {
+          const speedRatio = Math.min(1, Math.abs(vx) / 380);
+          const armWave = stateName === "happy"
+            ? Math.sin(t * 16) * 6 - 5
+            : Math.sin(t * 3.5) * 2.2;
+
+          const drawWing = (side) => {
+            ctx.save();
+            const px = side * 49;
+            const py = 4 + (side > 0 ? armWave : -armWave * 0.6);
+            // 高速飞行时双翼略微后掠
+            const sweepAngle = side * (0.14 + speedRatio * 0.28);
+            ctx.translate(px, py);
+            ctx.rotate(sweepAngle);
+
+            // 机甲悬浮翼主体
+            const grad = ctx.createLinearGradient(-8, -16, 12, 16);
+            grad.addColorStop(0, "#526074");
+            grad.addColorStop(0.55, "#262f3e");
+            grad.addColorStop(1, "#121720");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(-side * 4, -13);
+            ctx.lineTo(side * 12, -18);
+            ctx.lineTo(side * 16, 4);
+            ctx.lineTo(side * 6, 18);
+            ctx.lineTo(-side * 4, 12);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.44)";
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+
+            // 翼缘霓虹能量灯刃
+            ctx.strokeStyle = accent.main;
+            ctx.shadowColor = accent.main;
+            ctx.shadowBlur = stateName === "sleep" ? 4 : 11;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(side * 9, -12);
+            ctx.lineTo(side * 12.5, 4);
+            ctx.lineTo(side * 5, 13);
+            ctx.stroke();
+
+            // 翼尖微推进器亮斑
+            if (speedRatio > 0.35 || stateName === "drag") {
+              ctx.fillStyle = accent.soft;
+              ctx.shadowBlur = 10;
+              ctx.beginPath();
+              ctx.ellipse(side * 4, 19, 3.2, 5.5 + speedRatio * 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          };
+
+          drawWing(-1);
+          drawWing(1);
+        }
+
+        drawBodyShell(ctx, t, stateName, vx = 0, accent) {
+          const w = CONFIG.PET_BODY_W;
+          const h = CONFIG.PET_BODY_H;
+          const x = -w / 2;
+          const y = -h / 2;
+
+          ctx.save();
+          // 主题金属圆壳渐变
+          const shellGrad = ctx.createLinearGradient(0, y, 0, y + h);
+          shellGrad.addColorStop(0, accent.shellStops[0]);
+          shellGrad.addColorStop(0.22, accent.shellStops[1]);
+          shellGrad.addColorStop(0.68, accent.shellStops[2]);
+          shellGrad.addColorStop(1, accent.shellStops[3]);
+
+          ctx.fillStyle = shellGrad;
+          this.roundRect(ctx, x, y, w, h, 29);
+          ctx.fill();
+
+          // 顶部机甲额甲分层与接缝
+          ctx.save();
+          this.roundRect(ctx, x, y, w, h, 29);
+          ctx.clip();
+
+          const browGrad = ctx.createLinearGradient(0, y, 0, y + 20);
+          browGrad.addColorStop(0, "rgba(148, 163, 184, 0.24)");
+          browGrad.addColorStop(1, "rgba(15, 23, 42, 0.12)");
+          ctx.fillStyle = browGrad;
+          ctx.beginPath();
+          ctx.moveTo(x - 4, y);
+          ctx.lineTo(x + w + 4, y);
+          ctx.lineTo(x + w - 8, y + 18);
+          ctx.lineTo(x + 8, y + 18);
+          ctx.closePath();
+          ctx.fill();
+
+          // 面板分割刻线
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-26, y + 2);
+          ctx.lineTo(-20, y + 16);
+          ctx.moveTo(26, y + 2);
+          ctx.lineTo(20, y + 16);
+          ctx.stroke();
+
+          // 来自底部喷射环的主题环境反光
+          const bounceGrad = ctx.createLinearGradient(0, y + h - 18, 0, y + h);
+          bounceGrad.addColorStop(0, `rgba(${accent.rgb}, 0)`);
+          bounceGrad.addColorStop(1, `rgba(${accent.rgb}, ${(0.28 * accent.dim).toFixed(3)})`);
+          ctx.fillStyle = bounceGrad;
+          ctx.fillRect(x, y + h - 18, w, 18);
+          ctx.restore();
+
+          // 底部金属托座环
+          ctx.fillStyle = "#141a24";
+          this.roundRect(ctx, -28, h / 2 - 5, 56, 9, 4.5);
+          ctx.fill();
+
+          // 金属外边缘高光描边
+          ctx.strokeStyle = "rgba(186, 200, 218, 0.48)";
+          ctx.lineWidth = 1.5;
+          this.roundRect(ctx, x + 0.8, y + 0.8, w - 1.6, h - 1.6, 28.5);
+          ctx.stroke();
+
+          // 额头与两侧发光能量饰条（状态联动变色）
+          const stripPulse = stateName === "sleep" ? 0.45 : 0.82 + 0.18 * Math.sin(t * 7);
+          ctx.strokeStyle = accent.main;
+          ctx.shadowColor = accent.main;
+          ctx.shadowBlur = stateName === "sleep" ? 4 : 10;
+          ctx.globalAlpha = stripPulse;
+          ctx.lineWidth = 2.1;
+          ctx.lineCap = "round";
+
+          // 额头 V 型能量徽纹
+          ctx.beginPath();
+          ctx.moveTo(-12, y + 8);
+          ctx.lineTo(0, y + 12.5);
+          ctx.lineTo(12, y + 8);
+          ctx.stroke();
+
+          // 下巴两侧散热霓虹条
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-24, y + h - 10);
+          ctx.lineTo(-14, y + h - 10);
+          ctx.moveTo(14, y + h - 10);
+          ctx.lineTo(24, y + h - 10);
+          ctx.stroke();
+
+          ctx.globalAlpha = 1;
+          ctx.shadowBlur = 0;
+
+          // 顶部弧形镜面高光
+          const specGrad = ctx.createLinearGradient(0, y + 2, 0, y + 14);
+          specGrad.addColorStop(0, "rgba(255, 255, 255, 0.28)");
+          specGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.fillStyle = specGrad;
+          this.roundRect(ctx, -26, y + 3.5, 52, 7.5, 4);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        drawLedVisor(ctx, fsm, t, accent, isThinking = false) {
+          const vw = 74;
+          const vh = 43;
+          const vx = -vw / 2;
+          const vy = -vh / 2 + 1;
+
+          ctx.save();
+          // 环绕式黑曜石曲面玻璃面罩
+          const visorGrad = ctx.createLinearGradient(0, vy, 0, vy + vh);
+          visorGrad.addColorStop(0, "#0a1624");
+          visorGrad.addColorStop(0.5, "#050b12");
+          visorGrad.addColorStop(1, "#081420");
+          ctx.fillStyle = visorGrad;
+          this.roundRect(ctx, vx, vy, vw, vh, 15);
+          ctx.fill();
+
+          // 面罩外圈青色 HUD 微光边框
+          ctx.strokeStyle = accent.main;
+          ctx.shadowColor = accent.main;
+          ctx.shadowBlur = fsm.state === "sleep" ? 2 : 7;
+          ctx.globalAlpha = fsm.state === "sleep" ? 0.28 : 0.52;
+          ctx.lineWidth = 1.5;
+          this.roundRect(ctx, vx, vy, vw, vh, 15);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.shadowBlur = 0;
+
+          // 玻璃内裁剪：扫描线 + 角标 + 像素表情 + 斜向反光
+          ctx.save();
+          this.roundRect(ctx, vx, vy, vw, vh, 15);
+          ctx.clip();
+
+          // 极淡 CRT/全息扫描线
+          ctx.fillStyle = `rgba(${accent.rgb}, 0.035)`;
+          for (let sy = vy + 2; sy < vy + vh; sy += 3.5) {
+            ctx.fillRect(vx, sy, vw, 1);
+          }
+
+          // HUD 四角微括号
+          ctx.strokeStyle = `rgba(${accent.rgb}, 0.38)`;
+          ctx.lineWidth = 1;
+          const m = 6;
+          const b = 5;
+          ctx.beginPath();
+          ctx.moveTo(vx + m, vy + m + b); ctx.lineTo(vx + m, vy + m); ctx.lineTo(vx + m + b, vy + m);
+          ctx.moveTo(vx + vw - m - b, vy + m); ctx.lineTo(vx + vw - m, vy + m); ctx.lineTo(vx + vw - m, vy + m + b);
+          ctx.moveTo(vx + m, vy + vh - m - b); ctx.lineTo(vx + m, vy + vh - m); ctx.lineTo(vx + m + b, vy + vh - m);
+          ctx.moveTo(vx + vw - m - b, vy + vh - m); ctx.lineTo(vx + vw - m, vy + vh - m); ctx.lineTo(vx + vw - m, vy + vh - m - b);
+          ctx.stroke();
+
+          // 像素 LED 表情
+          const expr = this.pickExpression(fsm, isThinking);
+          this.drawPixelFace(ctx, expr, vx + 9, vy + 7, vw - 18, vh - 14, t, accent);
+
+          // 玻璃斜向高光带
+          ctx.fillStyle = "rgba(255, 255, 255, 0.065)";
+          ctx.beginPath();
+          ctx.moveTo(vx + 7, vy);
+          ctx.lineTo(vx + 22, vy);
+          ctx.lineTo(vx + 4, vy + vh);
+          ctx.lineTo(vx - 8, vy + vh);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          ctx.restore();
+        }
+
+        pickExpression(fsm, isThinking = false) {
+          if (isThinking && fsm.state !== "drag" && fsm.state !== "fall" && fsm.state !== "dizzy") {
+            return "thinking";
+          }
+          switch (fsm.state) {
+            case "happy":
+              return fsm.stateTime < 0.85 ? "heart" : "happy";
+            case "sleep":
+              return "sleep";
+            case "dizzy":
+              return "dizzy";
+            case "drag":
+              return "surprised";
+            case "follow":
+              return Math.abs(fsm.physics.vx) > 220 ? "dash" : fsm.isBlinking ? "blink" : "normal";
+            case "fall":
+              return Math.hypot(fsm.physics.vx, fsm.physics.vy) > 520 ? "panic" : "surprised";
+            default:
+              return fsm.isBlinking ? "blink" : "normal";
+          }
+        }
+
+        drawPixelFace(ctx, expr, x, y, w, h, t, accent) {
+          // 13 x 6 像素矩阵
+          const cols = 13;
+          const rows = 6;
+          const cellW = w / cols;
+          const cellH = h / rows;
+          const primary = accent.main;
+          const soft = accent.soft;
+
+          const drawDot = (c, r, color = primary, sizeScale = 0.82) => {
+            const cx = x + (c + 0.5) * cellW;
+            const cy = y + (r + 0.5) * cellH;
+            const rw = cellW * sizeScale;
+            const rh = cellH * sizeScale;
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 7;
+            this.roundRect(ctx, cx - rw / 2, cy - rh / 2, rw, rh, 1.3);
+            ctx.fill();
+          };
+
+          const drawDots = (coords, color = primary, scale = 0.82) => {
+            for (const [c, r] of coords) {
+              drawDot(c, r, color, scale);
+            }
+          };
+
+          // 极轻微的微光底点网格（增加 LED 像素屏质感）
+          ctx.save();
+          ctx.fillStyle = `rgba(${accent.rgb}, 0.05)`;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const cx = x + (c + 0.5) * cellW;
+              const cy = y + (r + 0.5) * cellH;
+              ctx.fillRect(cx - 1, cy - 1, 2, 2);
+            }
+          }
+
+          if (expr === "normal") {
+            // 眼睛略微朝右（因已按 facing 水平翻转，所以永远朝行进方向看）
+            const gazeShift = 0.6;
+            const leftEye = [
+              [2 + gazeShift, 1], [3 + gazeShift, 1],
+              [2 + gazeShift, 2], [3 + gazeShift, 2],
+              [2 + gazeShift, 3], [3 + gazeShift, 3]
+            ];
+            const rightEye = [
+              [8 + gazeShift, 1], [9 + gazeShift, 1],
+              [8 + gazeShift, 2], [9 + gazeShift, 2],
+              [8 + gazeShift, 3], [9 + gazeShift, 3]
+            ];
+            drawDots(leftEye, primary, 0.88);
+            drawDots(rightEye, primary, 0.88);
+            // 小微笑像素嘴
+            drawDots([[5 + gazeShift, 4.5], [6 + gazeShift, 4.8], [7 + gazeShift, 4.5]], soft, 0.65);
+          } else if (expr === "dash") {
+            // 高速追鼠标时的锐利锁定眼神
+            const dashLeft = [
+              [2, 1.5], [3, 1.8], [4, 2.2],
+              [2.2, 2.6], [3.2, 2.8], [4.2, 3.0]
+            ];
+            const dashRight = [
+              [8.5, 2.2], [9.5, 1.8], [10.5, 1.5],
+              [8.3, 3.0], [9.3, 2.8], [10.3, 2.6]
+            ];
+            drawDots(dashLeft, primary, 0.9);
+            drawDots(dashRight, primary, 0.9);
+            drawDots([[5.8, 4.3], [6.8, 4.3], [7.8, 4.0]], "#e0f2fe", 0.68);
+          } else if (expr === "blink") {
+            drawDots([[2, 2.5], [3, 2.5], [4, 2.5], [8, 2.5], [9, 2.5], [10, 2.5]], primary, 0.78);
+          } else if (expr === "happy") {
+            // ^ ^ 眯眼笑
+            const smileEyes = [
+              [1, 3], [2, 2], [3, 2], [4, 3],
+              [8, 3], [9, 2], [10, 2], [11, 3]
+            ];
+            drawDots(smileEyes, primary, 0.86);
+            // 可爱腮红
+            drawDots([[0.5, 4.2], [11.5, 4.2]], accent.heart, 0.84);
+            // 小嘴
+            drawDots([[5.5, 4.2], [6.5, 4.6], [7.5, 4.2]], soft, 0.64);
+          } else if (expr === "heart") {
+            // 发光像素爱心眼
+            const heartPts = (ox) => [
+              [ox + 0, 1], [ox + 2, 1],
+              [ox + 0, 2], [ox + 1, 2], [ox + 2, 2],
+              [ox + 1, 3]
+            ];
+            const beat = 0.8 + 0.14 * Math.sin(t * 20);
+            drawDots(heartPts(1.5), accent.heart, beat);
+            drawDots(heartPts(8.5), accent.heart, beat);
+            drawDots([[5.5, 4.4], [6.5, 4.8], [7.5, 4.4]], soft, 0.66);
+          } else if (expr === "surprised") {
+            // O O 惊讶圆眼
+            const eyeO = (ox) => [
+              [ox + 1, 1], [ox + 2, 1],
+              [ox + 0, 2], [ox + 3, 2],
+              [ox + 0, 3], [ox + 3, 3],
+              [ox + 1, 4], [ox + 2, 4]
+            ];
+            drawDots(eyeO(1), primary, 0.72);
+            drawDots(eyeO(8), primary, 0.72);
+            drawDots([[6, 4.6]], soft, 0.85);
+          } else if (expr === "panic") {
+            // > < 被甩飞时的表情
+            const left = [[1, 1], [2, 2], [1, 3]];
+            const right = [[11, 1], [10, 2], [11, 3]];
+            drawDots(left, primary, 0.88);
+            drawDots(right, primary, 0.88);
+            drawDots([[5, 4.2], [6, 4.8], [7, 4.2]], accent.heart, 0.7);
+          } else if (expr === "dizzy") {
+            // 旋转闪烁的像素 X 眩晕眼
+            const phase = Math.floor(t * 10) % 2;
+            const xEye = (ox) =>
+              phase === 0
+                ? [[ox, 1], [ox + 2, 1], [ox + 1, 2], [ox, 3], [ox + 2, 3]]
+                : [[ox + 1, 1], [ox, 2], [ox + 2, 2], [ox + 1, 3]];
+            drawDots(xEye(1.5), primary, 0.82);
+            drawDots(xEye(8.5), primary, 0.82);
+            // 波浪嘴
+            const wave = Math.sin(t * 14) > 0 ? 4.4 : 4.8;
+            drawDots([[4.5, wave], [6, 4.6], [7.5, wave === 4.4 ? 4.8 : 4.4]], soft, 0.66);
+          } else if (expr === "thinking") {
+            // 思考中：三颗扫描跳动的 LED 进度像素块
+            const colsPos = [3, 6, 9];
+            colsPos.forEach((col, i) => {
+              const wave = Math.sin(t * 7.5 - i * 1.15);
+              const row = 2.6 - Math.max(0, wave) * 0.9;
+              const colColor = wave > 0.25 ? soft : primary;
+              drawDots([[col, row], [col, row + 1]], colColor, 0.86);
+            });
+            drawDots([[5, 4.7], [6, 4.7], [7, 4.7]], `rgba(${accent.rgb}, 0.55)`, 0.55);
+          } else if (expr === "sleep") {
+            // - - 闭眼打盹
+            const pulse = 0.55 + 0.35 * Math.sin(t * 2.1);
+            const c = `rgba(${accent.rgb}, ${pulse.toFixed(2)})`;
+            drawDots([[1.5, 3], [2.5, 3], [3.5, 3], [8.5, 3], [9.5, 3], [10.5, 3]], c, 0.78);
+            drawDots([[6, 4.5]], c, 0.56);
+          }
+          ctx.restore();
+        }
+
+        drawDizzyStars(ctx, cx, cy, t, accent) {
+          const s = CONFIG.PET_SCALE;
+          ctx.save();
+          const count = 3;
+          for (let i = 0; i < count; i++) {
+            const angle = t * 5.2 + (i * Math.PI * 2) / count;
+            const sx = cx + Math.cos(angle) * 34 * s;
+            const sy = cy + Math.sin(angle) * 9 * s;
+            const size = (5 + (Math.sin(angle) > 0 ? 2 : 0)) * Math.max(0.7, s);
+
+            ctx.fillStyle = i % 2 === 0 ? "#facc15" : accent.main;
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.translate(sx, sy);
+            ctx.rotate(t * 3 + i);
+            ctx.moveTo(0, -size);
+            ctx.lineTo(size * 0.32, -size * 0.32);
+            ctx.lineTo(size, 0);
+            ctx.lineTo(size * 0.32, size * 0.32);
+            ctx.lineTo(0, size);
+            ctx.lineTo(-size * 0.32, size * 0.32);
+            ctx.lineTo(-size, 0);
+            ctx.lineTo(-size * 0.32, -size * 0.32);
+            ctx.closePath();
+            ctx.fill();
+            ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          }
+          ctx.restore();
+        }
+
+        drawParticles(ctx, particles, filterType, accent) {
+          for (const p of particles) {
+            if (p.type !== filterType) continue;
+            const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+            ctx.save();
+            ctx.globalAlpha = alpha;
+
+            if (p.type === "spark") {
+              ctx.fillStyle = p.color;
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 6;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+              ctx.fill();
+            } else if (p.type === "heart") {
+              ctx.fillStyle = p.color;
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 8;
+              this.drawHeartShape(ctx, p.x, p.y, p.size * (0.75 + 0.3 * alpha));
+            } else if (p.type === "sweat") {
+              ctx.fillStyle = p.color;
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 8;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * alpha), 0, Math.PI * 2);
+              ctx.fill();
+            } else if (p.type === "zzz") {
+              ctx.font = `700 ${Math.round(p.size)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+              ctx.fillStyle = accent.zzz;
+              ctx.shadowColor = `rgba(${accent.rgb}, 0.5)`;
+              ctx.shadowBlur = 6;
+              ctx.fillText("Z", p.x, p.y);
+            }
+            ctx.restore();
+          }
+        }
+
+        drawHeartShape(ctx, x, y, size) {
+          const s = size * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, y + s * 0.7);
+          ctx.bezierCurveTo(x - s * 1.4, y - s * 0.2, x - s * 1.1, y - s * 1.4, x, y - s * 0.5);
+          ctx.bezierCurveTo(x + s * 1.1, y - s * 1.4, x + s * 1.4, y - s * 0.2, x, y + s * 0.7);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        drawSpeechBubble(ctx, x, y, bubble, accent) {
+          const fadeIn = Math.min(1, (bubble.maxLife - bubble.life) / 0.18);
+          const fadeOut = Math.min(1, bubble.life / 0.32);
+          const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+          const textW = ctx.measureText(bubble.text).width;
+          const padX = 12;
+          const bw = textW + padX * 2;
+          const bh = 28;
+          const clampedX = Math.max(bw / 2 + 12, Math.min(this.width - bw / 2 - 12, x));
+          const bx = clampedX - bw / 2;
+          const by = y - bh - 4 + (1 - fadeIn) * 6;
+
+          ctx.shadowColor = "rgba(15, 23, 42, 0.12)";
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 4;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.strokeStyle = `rgba(${accent.rgb}, 0.42)`;
+          ctx.lineWidth = 1.2;
+
+          this.roundRect(ctx, bx, by, bw, bh, 12);
+          ctx.fill();
+          ctx.shadowColor = "transparent";
+          ctx.stroke();
+
+          // 小三角尾巴
+          const tailX = Math.max(bx + 12, Math.min(bx + bw - 12, x));
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.beginPath();
+          ctx.moveTo(tailX - 5, by + bh - 1);
+          ctx.lineTo(tailX + 5, by + bh - 1);
+          ctx.lineTo(tailX, by + bh + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(tailX - 5, by + bh);
+          ctx.lineTo(tailX, by + bh + 6);
+          ctx.lineTo(tailX + 5, by + bh);
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(bubble.text, bx + bw / 2, by + bh / 2 + 0.5);
+          ctx.restore();
+        }
+
+        roundRect(ctx, x, y, w, h, r) {
+          const radius = Math.min(r, w / 2, h / 2);
+          ctx.beginPath();
+          ctx.moveTo(x + radius, y);
+          ctx.arcTo(x + w, y, x + w, y + h, radius);
+          ctx.arcTo(x + w, y + h, x, y + h, radius);
+          ctx.arcTo(x, y + h, x, y, radius);
+          ctx.arcTo(x, y, x + w, y, radius);
+          ctx.closePath();
+        }
+      }
+
+      /* ======================================================================
+       * 6. HitTest & InputController
+       *    明确预留 hitTest(clientX, clientY)，第二阶段在 Tauri / Electron 中
+       *    可在全局 mousemove 回调里根据返回布尔值动态切换鼠标穿透！
+       * ====================================================================== */
+      class InputController {
+        constructor(canvas, physics, fsm, panelEl, onPetClick = null, onPetDoubleClick = null, onBlankClick = null) {
+          this.canvas = canvas;
+          this.physics = physics;
+          this.fsm = fsm;
+          this.panelEl = panelEl;
+          this.onPetClick = onPetClick;
+          this.onPetDoubleClick = onPetDoubleClick;
+          this.onBlankClick = onBlankClick;
+
+          this.isPointerDown = false;
+          this.isDragging = false;
+          this.activePointerId = null;
+          this.lastPetClickAt = 0;
+          this.downX = 0;
+          this.downY = 0;
+          this.grabOffsetX = 0;
+          this.grabOffsetY = 0;
+          this.samples = []; // 最近若干帧的鼠标位置与时间戳，用于计算甩动瞬时速度
+
+          this.bindEvents();
+        }
+
+        /**
+         * 宠物命中区域检测函数（椭圆包围盒，覆盖圆壳、天线与光环）
+         * @param {number} clientX 视口 X 坐标
+         * @param {number} clientY 视口 Y 坐标
+         * @returns {boolean} 是否命中宠物
+         */
+        hitTest(clientX, clientY) {
+          const s = CONFIG.PET_SCALE;
+          const cx = this.physics.x;
+          const cy = this.physics.y + this.physics.bobOffset + CONFIG.HIT_OFFSET_Y * s;
+          const rx = CONFIG.HIT_HALF_W * s * Math.max(0.9, this.physics.scaleX);
+          const ry = CONFIG.HIT_HALF_H * s * Math.max(0.9, this.physics.scaleY);
+          const nx = (clientX - cx) / rx;
+          const ny = (clientY - cy) / ry;
+          return nx * nx + ny * ny <= 1;
+        }
+
+        pushSample(x, y, t) {
+          this.samples.push({ x, y, t });
+          const cutoff = t - CONFIG.VELOCITY_WINDOW_MS;
+          while (this.samples.length > 2 && this.samples[0].t < cutoff) {
+            this.samples.shift();
+          }
+        }
+
+        computeReleaseVelocity() {
+          if (this.samples.length < 2) return { vx: 0, vy: 0, speed: 0 };
+          const first = this.samples[0];
+          const last = this.samples[this.samples.length - 1];
+          const dtSec = Math.max(0.012, (last.t - first.t) / 1000);
+          let vx = (last.x - first.x) / dtSec;
+          let vy = (last.y - first.y) / dtSec;
+          const speed = Math.hypot(vx, vy);
+          if (speed > CONFIG.MAX_THROW_SPEED) {
+            const ratio = CONFIG.MAX_THROW_SPEED / speed;
+            vx *= ratio;
+            vy *= ratio;
+          }
+          return { vx, vy, speed: Math.hypot(vx, vy) };
+        }
+
+        updateCursor(clientX, clientY) {
+          if (this.isDragging) {
+            this.canvas.style.cursor = "grabbing";
+          } else if (this.hitTest(clientX, clientY)) {
+            this.canvas.style.cursor = "grab";
+          } else {
+            this.canvas.style.cursor = "default";
+          }
+        }
+
+        bindEvents() {
+          this.canvas.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0) return;
+            const x = e.clientX;
+            const y = e.clientY;
+            this.fsm.mouseX = x;
+            this.fsm.mouseY = y;
+
+            if (!this.hitTest(x, y)) {
+              if (this.onBlankClick) this.onBlankClick();
+              return;
+            }
+
+            this.fsm.recordInteraction();
+            this.isPointerDown = true;
+            this.isDragging = false;
+            this.activePointerId = e.pointerId;
+            this.downX = x;
+            this.downY = y;
+            this.grabOffsetX = this.physics.x - x;
+            this.grabOffsetY = this.physics.y + this.physics.bobOffset - y;
+            this.samples = [];
+            this.pushSample(x, y, performance.now());
+
+            try {
+              this.canvas.setPointerCapture(e.pointerId);
+            } catch (_) {
+              // 忽略不支持捕获的边缘环境
+            }
+          });
+
+          window.addEventListener("pointermove", (e) => {
+            const x = e.clientX;
+            const y = e.clientY;
+            const cursorMoved = Math.hypot(x - this.fsm.mouseX, y - this.fsm.mouseY) > 2;
+            this.fsm.mouseX = x;
+            this.fsm.mouseY = y;
+            if (this.fsm.followMouse && cursorMoved) {
+              this.fsm.recordInteraction();
+            }
+
+            if (!this.isPointerDown || e.pointerId !== this.activePointerId) {
+              this.updateCursor(x, y);
+              return;
+            }
+
+            const now = performance.now();
+            this.pushSample(x, y, now);
+            const movedDist = Math.hypot(x - this.downX, y - this.downY);
+
+            // 严格区分点击(<5px)与拖拽(>=5px)
+            if (!this.isDragging && movedDist >= CONFIG.DRAG_THRESHOLD) {
+              this.isDragging = true;
+              this.fsm.transition("drag", { force: true, preview: false });
+              this.canvas.style.cursor = "grabbing";
+            }
+
+            if (this.isDragging) {
+              this.fsm.recordInteraction();
+              const targetX = Math.max(
+                this.physics.minX,
+                Math.min(this.physics.maxX, x + this.grabOffsetX)
+              );
+              const targetY = Math.max(
+                52,
+                Math.min(this.physics.floorCenterY, y + this.grabOffsetY)
+              );
+              const dx = targetX - this.physics.x;
+              this.physics.x = targetX;
+              this.physics.y = targetY;
+
+              // 根据拖动瞬时速度轻微倾斜摆动
+              const vel = this.computeReleaseVelocity();
+              this.physics.targetRotation = Math.max(-0.36, Math.min(0.36, -vel.vx * 0.00028));
+              if (Math.abs(dx) > 1.5) {
+                this.physics.facing = dx > 0 ? 1 : -1;
+              }
+            }
+          });
+
+          const finishPointer = (e) => {
+            if (!this.isPointerDown) return;
+            if (e && this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+
+            this.fsm.recordInteraction();
+            const wasDragging = this.isDragging;
+            const releasePosX = e ? e.clientX : this.downX;
+            const releasePosY = e ? e.clientY : this.downY;
+            const totalDist = Math.hypot(releasePosX - this.downX, releasePosY - this.downY);
+
+            this.isPointerDown = false;
+            this.isDragging = false;
+            this.activePointerId = null;
+
+            if (wasDragging || totalDist >= CONFIG.DRAG_THRESHOLD) {
+              const { vx, vy, speed } = this.computeReleaseVelocity();
+              this.physics.vx = vx;
+              this.physics.vy = vy;
+              const willDizzy = speed >= CONFIG.DIZZY_THROW_SPEED;
+              this.fsm.transition("fall", { force: true, pendingDizzy: willDizzy });
+            } else {
+              // 位移 < 5px：若提醒正在等待打卡则直接打卡；否则区分单击摸头与双击唤出 AI 对话
+              if (this.onPetClick && this.onPetClick()) {
+                this.lastPetClickAt = 0;
+              } else {
+                const nowMs = performance.now();
+                if (nowMs - this.lastPetClickAt <= 320) {
+                  this.lastPetClickAt = 0;
+                  if (this.onPetDoubleClick) this.onPetDoubleClick();
+                } else {
+                  this.lastPetClickAt = nowMs;
+                  const waking = this.fsm.state === "sleep";
+                  this.fsm.transition("happy", { force: true, wake: waking });
+                }
+              }
+            }
+
+            this.samples = [];
+            this.updateCursor(releasePosX, releasePosY);
+          };
+
+          window.addEventListener("pointerup", finishPointer);
+          window.addEventListener("pointercancel", finishPointer);
+          window.addEventListener("blur", () => finishPointer(null));
+
+          // 阻止控制面板内部事件冒泡到宠物交互层
+          ["pointerdown", "pointermove", "pointerup", "click"].forEach((evt) => {
+            this.panelEl.addEventListener(evt, (e) => e.stopPropagation());
+          });
+        }
+      }
+
+      /* ======================================================================
+       * 7. ControlPanel — 右上角极简折叠多标签面板
+       * ====================================================================== */
+      class ControlPanel {
+        constructor({ fsm, physics, themeManager, sound, todoManager, reminderManager, systemMonitor, aiChat }) {
+          this.fsm = fsm;
+          this.physics = physics;
+          this.themeManager = themeManager;
+          this.sound = sound;
+          this.todoManager = todoManager;
+          this.reminderManager = reminderManager;
+          this.systemMonitor = systemMonitor;
+          this.aiChat = aiChat;
+
+          this.panelEl = document.getElementById("control-panel");
+          this.toggleEl = document.getElementById("panel-toggle");
+          this.quickAiBtn = document.getElementById("quick-ai-btn");
+          this.quickMuteBtn = document.getElementById("quick-mute-btn");
+          this.stateBadgeEl = document.getElementById("state-badge");
+          this.followToggleEl = document.getElementById("follow-toggle");
+          this.resetBtnEl = document.getElementById("reset-btn");
+          this.stateButtons = Array.from(document.querySelectorAll(".state-btn"));
+          this.tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+          this.tabPanes = Array.from(document.querySelectorAll(".tab-pane"));
+
+          // 待办
+          this.todoCounterEl = document.getElementById("todo-counter");
+          this.todoClearBtn = document.getElementById("todo-clear-btn");
+          this.todoForm = document.getElementById("todo-form");
+          this.todoInput = document.getElementById("todo-input");
+          this.todoListEl = document.getElementById("todo-list");
+
+          // 提醒
+          this.reminderToggleEl = document.getElementById("reminder-toggle");
+          this.reminderIntervalBtns = Array.from(document.querySelectorAll("#reminder-intervals .seg-btn"));
+          this.reminderNextLabelEl = document.getElementById("reminder-next-label");
+          this.reminderCountdownEl = document.getElementById("reminder-countdown");
+          this.reminderCheckinBtn = document.getElementById("reminder-checkin-btn");
+          this.reminderTestBtn = document.getElementById("reminder-test-btn");
+
+          // 机甲 / 换肤 / 音效 / 系统监控
+          this.themeChipsEl = document.getElementById("theme-chips");
+          this.soundToggleEl = document.getElementById("sound-toggle");
+          this.sysModeTagEl = document.getElementById("sys-mode-tag");
+          this.badgeCpuEl = document.getElementById("badge-cpu");
+          this.badgeMemEl = document.getElementById("badge-mem");
+          this.badgeBatEl = document.getElementById("badge-bat");
+          this.valCpuEl = document.getElementById("val-cpu");
+          this.valMemEl = document.getElementById("val-mem");
+          this.valBatEl = document.getElementById("val-bat");
+          this.sysSimToggleEl = document.getElementById("sys-sim-toggle");
+          this.sysSimSlidersEl = document.getElementById("sys-sim-sliders");
+          this.simCpuEl = document.getElementById("sim-cpu");
+          this.simMemEl = document.getElementById("sim-mem");
+          this.simBatEl = document.getElementById("sim-bat");
+          this.simCpuValEl = document.getElementById("sim-cpu-val");
+          this.simMemValEl = document.getElementById("sim-mem-val");
+          this.simBatValEl = document.getElementById("sim-bat-val");
+
+          // 本地 AI (Ollama / 内置离线引擎)
+          this.aiEngineSwitchEl = document.getElementById("ai-engine-switch");
+          this.aiEngineBtns = Array.from(document.querySelectorAll("#ai-engine-switch .seg-btn"));
+          this.ollamaConfigWrap = document.getElementById("ollama-config-wrap");
+          this.builtinConfigWrap = document.getElementById("builtin-config-wrap");
+          this.builtinHwInfoEl = document.getElementById("builtin-hw-info");
+          this.builtinModelListEl = document.getElementById("builtin-model-list");
+          this.builtinProgressWrap = document.getElementById("builtin-progress-wrap");
+          this.builtinProgressText = document.getElementById("builtin-progress-text");
+          this.builtinBarFill = document.getElementById("builtin-bar-fill");
+          this.builtinCancelBtn = document.getElementById("builtin-cancel-btn");
+          this.builtinStopBtn = document.getElementById("builtin-stop-btn");
+          this.ollamaUrlInput = document.getElementById("ollama-url-input");
+          this.ollamaModelInput = document.getElementById("ollama-model-input");
+          this.tavilyKeyInput = document.getElementById("tavily-key-input");
+          this.openAiBtn = document.getElementById("open-ai-btn");
+          if (this.aiChat) {
+            this.ollamaUrlInput.value = this.aiChat.baseUrl;
+            this.ollamaModelInput.value = this.aiChat.model;
+            this.tavilyKeyInput.value = this.aiChat.tavilyKey;
+            if (this.aiChat.desktopBridge) {
+              this.aiEngineSwitchEl.classList.remove("hidden");
+            }
+          }
+
+          this.buildThemeChips();
+          this.bindEvents();
+          this.syncState(fsm.state);
+          this.syncSoundUI();
+          this.renderTodos();
+          this.syncReminderUI();
+          this.syncSystemUI();
+          this.syncAIEngineUI();
+        }
+
+        syncAIEngineUI() {
+          if (!this.aiChat) return;
+          const isDesktop = Boolean(this.aiChat.desktopBridge);
+          const isBuiltin = isDesktop && this.aiChat.engine === "builtin";
+          this.aiEngineBtns.forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.engine === this.aiChat.engine);
+          });
+          this.ollamaConfigWrap.classList.toggle("hidden", isBuiltin);
+          this.builtinConfigWrap.classList.toggle("hidden", !isBuiltin);
+
+          const status = this.aiChat.builtinStatus;
+          if (!status) return;
+          const hw = status.hardware;
+          if (hw) {
+            const vramTxt = hw.vramGB > 0 ? ` · 显存 ${hw.vramGB}GB` : "";
+            const recModel = (status.models || []).find((m) => m.id === hw.recommendedModelId);
+            this.builtinHwInfoEl.textContent = `硬件：${hw.gpuName}${vramTxt} · 内存 ${hw.ramGB}GB · 推荐 ${recModel ? recModel.name : hw.recommendedModelId}`;
+          }
+
+          this.builtinModelListEl.innerHTML = "";
+          (status.models || []).forEach((m) => {
+            const row = document.createElement("div");
+            row.className = "builtin-row" + (this.aiChat.builtinModelId === m.id ? " selected" : "");
+            row.addEventListener("click", () => {
+              this.aiChat.setBuiltinModel(m.id);
+              this.syncAIEngineUI();
+              this.sound.playClick();
+            });
+
+            const meta = document.createElement("div");
+            meta.className = "builtin-row-meta";
+            const title = document.createElement("strong");
+            title.textContent = m.name;
+            if (m.recommended) {
+              const rec = document.createElement("span");
+              rec.className = "builtin-tag";
+              rec.textContent = "推荐";
+              title.appendChild(rec);
+            }
+            const desc = document.createElement("span");
+            desc.textContent = m.downloaded
+              ? `已下载 (${Math.round(m.diskMB / 102.4) / 10}GB)${status.runningModelId === m.id ? " · 运行中" : ""}`
+              : m.desc;
+            meta.appendChild(title);
+            meta.appendChild(desc);
+
+            const actions = document.createElement("div");
+            actions.className = "builtin-actions";
+            if (m.downloaded) {
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "mini-chip-btn danger";
+              delBtn.textContent = "删除";
+              delBtn.addEventListener("click", async (e) => {
+                e.stopPropagation();
+                await this.aiChat.deleteBuiltinModel(m.id);
+              });
+              actions.appendChild(delBtn);
+            } else {
+              const dlBtn = document.createElement("button");
+              dlBtn.type = "button";
+              dlBtn.className = "mini-chip-btn";
+              dlBtn.textContent = status.downloadingModelId === m.id ? "下载中" : "下载";
+              dlBtn.disabled = Boolean(status.downloadingModelId);
+              dlBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.aiChat.setBuiltinModel(m.id);
+                this.aiChat.startBuiltinDownload(m.id);
+              });
+              actions.appendChild(dlBtn);
+            }
+
+            row.appendChild(meta);
+            row.appendChild(actions);
+            this.builtinModelListEl.appendChild(row);
+          });
+
+          this.builtinStopBtn.classList.toggle("hidden", !status.runningModelId);
+        }
+
+        syncBuiltinProgress(p) {
+          if (!p || p.state === "done" || p.state === "cancelled" || p.state === "error") {
+            this.builtinProgressWrap.classList.add("hidden");
+            this.builtinBarFill.style.width = "0%";
+            return;
+          }
+          this.builtinProgressWrap.classList.remove("hidden");
+          this.builtinBarFill.style.width = `${p.percent || 0}%`;
+          const shardTxt = p.shardCount > 1 ? `(${p.shardIndex}/${p.shardCount}) ` : "";
+          this.builtinProgressText.textContent = `下载 ${shardTxt}${p.percent || 0}% · ${p.speedMBs || 0}MB/s`;
+        }
+
+        buildThemeChips() {
+          this.themeChipsEl.innerHTML = "";
+          Object.values(THEMES).forEach((t) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "theme-chip";
+            btn.dataset.theme = t.id;
+            btn.innerHTML = `<span class="chip-dot" style="background:${t.main};box-shadow:0 0 6px ${t.uiGlow};"></span><span>${t.name}</span>`;
+            btn.addEventListener("click", () => {
+              this.themeManager.setTheme(t.id);
+              this.syncThemeUI();
+              this.sound.playClick();
+            });
+            this.themeChipsEl.appendChild(btn);
+          });
+          this.syncThemeUI();
+        }
+
+        syncThemeUI() {
+          const cur = this.themeManager.current.id;
+          this.themeChipsEl.querySelectorAll(".theme-chip").forEach((el) => {
+            el.classList.toggle("active", el.dataset.theme === cur);
+          });
+        }
+
+        syncSoundUI() {
+          const muted = this.sound.muted;
+          this.quickMuteBtn.textContent = muted ? "🔇" : "🔊";
+          this.soundToggleEl.checked = !muted;
+        }
+
+        renderTodos() {
+          const items = this.todoManager.items;
+          const doneCount = items.filter((i) => i.done).length;
+          this.todoCounterEl.textContent = `已完成 ${doneCount}/${items.length}`;
+          this.todoListEl.innerHTML = "";
+
+          if (items.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "todo-empty";
+            empty.textContent = "今天没有待办，轻松一下~";
+            this.todoListEl.appendChild(empty);
+            return;
+          }
+
+          items.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "todo-item" + (item.done ? " done" : "");
+
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = item.done;
+            cb.addEventListener("change", () => this.todoManager.toggle(item.id));
+
+            const span = document.createElement("span");
+            span.className = "todo-text";
+            span.textContent = item.text;
+
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "todo-del";
+            del.textContent = "×";
+            del.title = "删除";
+            del.addEventListener("click", () => this.todoManager.remove(item.id));
+
+            row.appendChild(cb);
+            row.appendChild(span);
+            row.appendChild(del);
+            this.todoListEl.appendChild(row);
+          });
+        }
+
+        syncReminderUI() {
+          this.reminderToggleEl.checked = this.reminderManager.enabled;
+          this.reminderIntervalBtns.forEach((btn) => {
+            btn.classList.toggle("active", Number(btn.dataset.min) === this.reminderManager.intervalMin);
+          });
+          this.reminderNextLabelEl.textContent = this.reminderManager.active
+            ? `提醒中：${this.reminderManager.nextLabel}`
+            : `下一项：${this.reminderManager.nextLabel}`;
+          this.reminderCountdownEl.textContent = this.reminderManager.formatCountdown();
+          this.reminderCheckinBtn.classList.toggle("hidden", !this.reminderManager.active);
+        }
+
+        syncSystemUI() {
+          const s = this.systemMonitor;
+          this.sysModeTagEl.textContent = s.externalMode ? "桌面端实时" : s.simulated ? "模拟测试中" : "浏览器模式";
+          this.sysSimToggleEl.checked = s.simulated;
+          this.sysSimSlidersEl.classList.toggle("hidden", !s.simulated);
+
+          this.valCpuEl.textContent = s.cpu === null ? "--%" : `${s.cpu}%`;
+          this.valMemEl.textContent = s.mem === null ? "--%" : `${s.mem}%`;
+          this.valBatEl.textContent = s.battery === null ? "--%" : `${s.battery}%${s.charging ? "⚡" : ""}`;
+
+          this.badgeCpuEl.classList.toggle("danger", s.cpu !== null && s.cpu >= 85);
+          this.badgeMemEl.classList.toggle("warn", s.mem !== null && s.mem >= 85);
+          this.badgeBatEl.classList.toggle("warn", s.battery !== null && s.battery <= 20 && !s.charging);
+        }
+
+        bindEvents() {
+          this.toggleEl.addEventListener("click", () => {
+            this.panelEl.classList.toggle("collapsed");
+          });
+
+          this.quickAiBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (this.aiChat) this.aiChat.toggle();
+          });
+
+          this.quickMuteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.sound.setMuted(!this.sound.muted);
+            this.syncSoundUI();
+            if (!this.sound.muted) this.sound.playClick();
+          });
+
+          this.tabButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const target = btn.dataset.tab;
+              this.tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+              this.tabPanes.forEach((p) => p.classList.toggle("active", p.dataset.pane === target));
+              this.sound.playClick();
+            });
+          });
+
+          this.stateButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const target = btn.dataset.state;
+              this.fsm.previewState(target);
+              this.followToggleEl.checked = this.fsm.followMouse;
+              this.syncState(this.fsm.state);
+            });
+          });
+
+          this.followToggleEl.addEventListener("change", () => {
+            this.fsm.setFollowMouse(this.followToggleEl.checked);
+            this.syncState(this.fsm.state);
+            this.sound.playClick();
+          });
+
+          this.resetBtnEl.addEventListener("click", () => {
+            this.physics.reset();
+            this.fsm.recordInteraction();
+            this.fsm.transition(this.fsm.followMouse ? "follow" : "idle", { force: true });
+            this.syncState(this.fsm.state);
+            this.sound.playClick();
+          });
+
+          // 待办事件
+          this.todoForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            this.todoManager.add(this.todoInput.value);
+            this.todoInput.value = "";
+            this.sound.playClick();
+          });
+
+          this.todoClearBtn.addEventListener("click", () => {
+            this.todoManager.clearDone();
+            this.sound.playClick();
+          });
+
+          // 提醒事件
+          this.reminderToggleEl.addEventListener("change", () => {
+            this.reminderManager.setEnabled(this.reminderToggleEl.checked);
+            this.sound.playClick();
+          });
+
+          this.reminderIntervalBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              this.reminderManager.setIntervalMin(Number(btn.dataset.min));
+              this.sound.playClick();
+            });
+          });
+
+          this.reminderTestBtn.addEventListener("click", () => {
+            this.reminderManager.triggerNow();
+          });
+
+          this.reminderCheckinBtn.addEventListener("click", () => {
+            this.reminderManager.checkIn();
+          });
+
+          // 音效开关
+          this.soundToggleEl.addEventListener("change", () => {
+            this.sound.setMuted(!this.soundToggleEl.checked);
+            this.syncSoundUI();
+            if (!this.sound.muted) this.sound.playClick();
+          });
+
+          // 系统模拟滑块
+          this.sysSimToggleEl.addEventListener("change", () => {
+            this.systemMonitor.setSimulated(this.sysSimToggleEl.checked);
+            this.sound.playClick();
+          });
+
+          const bindSlider = (inputEl, valEl, key) => {
+            inputEl.addEventListener("input", () => {
+              const v = Number(inputEl.value);
+              valEl.textContent = `${v}%`;
+              this.systemMonitor.setSimValues({ [key]: v });
+            });
+          };
+          bindSlider(this.simCpuEl, this.simCpuValEl, "cpu");
+          bindSlider(this.simMemEl, this.simMemValEl, "mem");
+          bindSlider(this.simBatEl, this.simBatValEl, "battery");
+
+          // AI 引擎切换 / Ollama 地址 / 模型 / Tavily Key 配置
+          this.aiEngineBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (this.aiChat) {
+                this.aiChat.setEngine(btn.dataset.engine);
+                this.syncAIEngineUI();
+                this.sound.playClick();
+              }
+            });
+          });
+          this.builtinCancelBtn.addEventListener("click", () => {
+            if (this.aiChat) this.aiChat.cancelBuiltinDownload();
+          });
+          this.builtinStopBtn.addEventListener("click", async () => {
+            if (this.aiChat) {
+              await this.aiChat.stopBuiltinServer();
+              this.sound.playClick();
+            }
+          });
+          this.ollamaUrlInput.addEventListener("change", () => {
+            if (this.aiChat) this.aiChat.setConfig({ baseUrl: this.ollamaUrlInput.value });
+          });
+          this.ollamaModelInput.addEventListener("change", () => {
+            if (this.aiChat) this.aiChat.setConfig({ model: this.ollamaModelInput.value });
+          });
+          this.tavilyKeyInput.addEventListener("change", () => {
+            if (this.aiChat) this.aiChat.setConfig({ tavilyKey: this.tavilyKeyInput.value });
+          });
+          this.openAiBtn.addEventListener("click", () => {
+            if (this.aiChat) this.aiChat.open();
+          });
+        }
+
+        syncState(stateName) {
+          this.stateBadgeEl.textContent = STATE_LABELS[stateName] || stateName;
+          this.stateButtons.forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.state === stateName);
+          });
+        }
+      }
+
+      /* ======================================================================
+       * 7.5 AIChatManager — 本地 Ollama 流式对话快捷浮窗
+       * ====================================================================== */
+      const AI_SYSTEM_PROMPT =
+        "你是桌面上悬浮的迷你赛博霓虹小机器人助手。回答简洁实用、直奔重点，偶尔带一点可爱轻快的机甲口吻（如“滴滴~”“收到！”），不要啰嗦，默认用中文回复。";
+
+      class AIChatManager {
+        constructor({ physics, fsm, effects, sound, desktopBridge = null, onOpenChange = null, onStatusChange = null, onProgress = null }) {
+          this.physics = physics;
+          this.fsm = fsm;
+          this.effects = effects;
+          this.sound = sound;
+          this.desktopBridge = desktopBridge;
+          this.onOpenChange = onOpenChange;
+          this.onStatusChange = onStatusChange;
+          this.onProgress = onProgress;
+
+          this.popupEl = document.getElementById("ai-chat-popup");
+          this.modelBadgeEl = document.getElementById("ai-model-badge");
+          this.messagesEl = document.getElementById("ai-messages");
+          this.webBtn = document.getElementById("ai-web-btn");
+          this.clearBtn = document.getElementById("ai-clear-btn");
+          this.closeBtn = document.getElementById("ai-close-btn");
+          this.formEl = document.getElementById("ai-form");
+          this.inputEl = document.getElementById("ai-input");
+          this.sendBtn = document.getElementById("ai-send-btn");
+
+          const saved = this.loadConfig();
+          this.baseUrl = saved.baseUrl;
+          this.model = saved.model;
+          this.tavilyKey = saved.tavilyKey;
+          this.engine = saved.engine || "ollama";
+          this.engineExplicit = Boolean(saved.engine);
+          this.builtinModelId = saved.builtinModelId || "qwen2.5-3b";
+          this.builtinStatus = null;
+          this.inlineProgressEl = null;
+
+          this.webSearchMode = this.loadWebSearchMode();
+          this.history = [];
+          this.isOpen = false;
+          this.isThinking = false;
+          this.abortController = null;
+
+          this.syncBadge();
+          this.syncWebBtn();
+          this.renderEmptyTip();
+          this.bindEvents();
+          this.initDesktopEngine();
+        }
+
+        async initDesktopEngine() {
+          if (!this.desktopBridge || typeof this.desktopBridge.getBuiltinStatus !== "function") return;
+          if (typeof this.desktopBridge.onBuiltinProgress === "function") {
+            this.desktopBridge.onBuiltinProgress((p) => {
+              if (this.onProgress) this.onProgress(p);
+              if (this.inlineProgressEl) {
+                if (p.state === "downloading") {
+                  const shardTxt = p.shardCount > 1 ? `分片 ${p.shardIndex}/${p.shardCount} · ` : "";
+                  this.inlineProgressEl.textContent = `正在下载 ${shardTxt}${p.percent || 0}%（${p.downloadedMB || 0}/${p.totalMB || 0}MB · ${p.speedMBs || 0}MB/s）`;
+                } else if (p.state === "done") {
+                  this.inlineProgressEl.textContent = "下载完成！现在可以直接发送消息开聊啦~";
+                  this.inlineProgressEl = null;
+                } else if (p.state === "cancelled") {
+                  this.inlineProgressEl.textContent = "已取消下载";
+                  this.inlineProgressEl = null;
+                } else if (p.state === "error") {
+                  this.inlineProgressEl.textContent = `下载失败：${p.error || "未知错误"}`;
+                  this.inlineProgressEl = null;
+                }
+              }
+              if (p.state === "done" || p.state === "cancelled" || p.state === "error") {
+                this.refreshBuiltinStatus();
+              }
+            });
+          }
+
+          await this.refreshBuiltinStatus();
+          if (!this.builtinStatus) return;
+
+          // 首次启动智能选择：本机已跑 Ollama 时优先走 Ollama（内置引擎零开销）；否则自动切到内置离线引擎
+          if (!this.engineExplicit) {
+            if (this.builtinStatus.ollamaRunning) {
+              this.engine = "ollama";
+            } else {
+              this.engine = "builtin";
+              if (this.builtinStatus.hardware && this.builtinStatus.hardware.recommendedModelId) {
+                this.builtinModelId = this.builtinStatus.hardware.recommendedModelId;
+              }
+            }
+          } else if (!localStorage.getItem("neon_pet_builtin_model") && this.builtinStatus.hardware) {
+            this.builtinModelId = this.builtinStatus.hardware.recommendedModelId;
+          }
+          this.syncBadge();
+          if (this.onStatusChange) this.onStatusChange();
+        }
+
+        async refreshBuiltinStatus() {
+          if (!this.desktopBridge || typeof this.desktopBridge.getBuiltinStatus !== "function") return null;
+          try {
+            this.builtinStatus = await this.desktopBridge.getBuiltinStatus(this.baseUrl);
+            this.syncBadge();
+            if (this.onStatusChange) this.onStatusChange();
+            return this.builtinStatus;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        setEngine(engine) {
+          const next = engine === "builtin" && this.desktopBridge ? "builtin" : "ollama";
+          this.engine = next;
+          this.engineExplicit = true;
+          try {
+            localStorage.setItem("neon_pet_ai_engine", next);
+          } catch (_) {}
+          if (next === "ollama" && this.desktopBridge && typeof this.desktopBridge.stopBuiltinServer === "function") {
+            this.desktopBridge.stopBuiltinServer();
+          }
+          this.syncBadge();
+          this.refreshBuiltinStatus();
+        }
+
+        setBuiltinModel(modelId) {
+          this.builtinModelId = String(modelId || "qwen2.5-3b");
+          try {
+            localStorage.setItem("neon_pet_builtin_model", this.builtinModelId);
+          } catch (_) {}
+          this.syncBadge();
+        }
+
+        async startBuiltinDownload(modelId) {
+          if (!this.desktopBridge || typeof this.desktopBridge.downloadBuiltinModel !== "function") return;
+          const target = modelId || this.builtinModelId;
+          this.effects.say("滴滴~ 开始下载离线模型", 2.4);
+          this.desktopBridge.downloadBuiltinModel(target).then(() => {
+            this.refreshBuiltinStatus();
+          });
+          setTimeout(() => this.refreshBuiltinStatus(), 250);
+        }
+
+        cancelBuiltinDownload() {
+          if (this.desktopBridge && typeof this.desktopBridge.cancelBuiltinDownload === "function") {
+            this.desktopBridge.cancelBuiltinDownload();
+          }
+        }
+
+        async deleteBuiltinModel(modelId) {
+          if (!this.desktopBridge || typeof this.desktopBridge.deleteBuiltinModel !== "function") return;
+          await this.desktopBridge.deleteBuiltinModel(modelId);
+          await this.refreshBuiltinStatus();
+        }
+
+        async stopBuiltinServer() {
+          if (!this.desktopBridge || typeof this.desktopBridge.stopBuiltinServer !== "function") return;
+          await this.desktopBridge.stopBuiltinServer();
+          await this.refreshBuiltinStatus();
+        }
+
+        loadWebSearchMode() {
+          try {
+            const saved = localStorage.getItem("neon_pet_web_search_mode");
+            if (saved === "auto" || saved === "on" || saved === "off") return saved;
+          } catch (_) {}
+          return this.desktopBridge ? "auto" : "off";
+        }
+
+        setWebSearchMode(mode) {
+          const valid = mode === "auto" || mode === "on" || mode === "off" ? mode : "auto";
+          this.webSearchMode = valid;
+          try {
+            localStorage.setItem("neon_pet_web_search_mode", valid);
+          } catch (_) {}
+          this.syncWebBtn();
+          if (valid !== "off" && !this.desktopBridge) {
+            this.appendMessage("info", "提示：免费联网搜索需通过 Electron 桌面壳运行（双击 start-pet.bat 或 NeonBot-0.3.0-Portable.exe），纯网页版受跨域限制会自动使用离线知识回答。");
+          }
+        }
+
+        cycleWebSearchMode() {
+          const order = ["auto", "on", "off"];
+          const idx = order.indexOf(this.webSearchMode);
+          const next = order[(idx + 1) % order.length];
+          this.setWebSearchMode(next);
+        }
+
+        syncWebBtn() {
+          if (!this.webBtn) return;
+          this.webBtn.classList.remove("auto", "active");
+          if (this.webSearchMode === "auto") {
+            this.webBtn.classList.add("auto");
+            this.webBtn.textContent = "🌐 智能";
+            this.webBtn.title = "智能联网：仅在需要实时/外部信息时搜索（点击切换：智能 → 强制 → 离线）";
+          } else if (this.webSearchMode === "on") {
+            this.webBtn.classList.add("active");
+            this.webBtn.textContent = "🌐 强制";
+            this.webBtn.title = "强制联网：每句都先联网检索（点击切为离线）";
+          } else {
+            this.webBtn.textContent = "🌐 离线";
+            this.webBtn.title = "纯离线思考：全部由本地模型直接作答（点击切为智能）";
+          }
+        }
+
+        shouldTriggerWebSearch(text) {
+          if (this.webSearchMode === "off") return false;
+          if (this.webSearchMode === "on") return true;
+          const s = String(text || "").trim();
+          if (!s) return false;
+          // 1) 含显式 URL
+          if (/https?:\/\/[^\s"'<>]+/i.test(s)) return true;
+          // 2) 明显的纯文本处理指令（翻译/润色/改写），直接交给本地模型思考
+          if (/(翻译|润色|改写|缩写|扩写|总结这段|解释这段)/.test(s)) return false;
+          // 3) GitHub / 仓库 查询
+          if (/github|仓库|\brepo(s|sitory|sitories)?\b/i.test(s)) return true;
+          // 4) 明确要求搜索/查询
+          if (/(帮我查|查一下|搜一下|搜索一下|上网查|联网查|查查|百度|谷歌|必应|维基)/.test(s)) return true;
+          // 5) 时效性 / 外部实时信息关键词
+          if (/(今天|昨天|明天|近期|最近|最新|实时|热搜|新闻|天气|气温|股价|汇率|比分|赛程|发布会|新版本|多少钱|价格|官网|2025|2026|2027)/.test(s)) return true;
+          return false;
+        }
+
+        loadConfig() {
+          try {
+            return {
+              baseUrl: (localStorage.getItem("neon_pet_ollama_url") || "http://localhost:11434").trim(),
+              model: (localStorage.getItem("neon_pet_ollama_model") || "qwen2.5:7b").trim(),
+              tavilyKey: (localStorage.getItem("neon_pet_tavily_key") || "").trim(),
+              engine: (localStorage.getItem("neon_pet_ai_engine") || "").trim(),
+              builtinModelId: (localStorage.getItem("neon_pet_builtin_model") || "").trim()
+            };
+          } catch (_) {
+            return { baseUrl: "http://localhost:11434", model: "qwen2.5:7b", tavilyKey: "", engine: "", builtinModelId: "" };
+          }
+        }
+
+        setConfig({ baseUrl, model, tavilyKey } = {}) {
+          if (typeof baseUrl === "string") {
+            const cleanUrl = baseUrl.trim().replace(/\/+$/, "") || "http://localhost:11434";
+            this.baseUrl = cleanUrl;
+            try {
+              localStorage.setItem("neon_pet_ollama_url", cleanUrl);
+            } catch (_) {}
+          }
+          if (typeof model === "string") {
+            const cleanModel = model.trim() || "qwen2.5:7b";
+            this.model = cleanModel;
+            try {
+              localStorage.setItem("neon_pet_ollama_model", cleanModel);
+            } catch (_) {}
+          }
+          if (typeof tavilyKey === "string") {
+            const cleanKey = tavilyKey.trim();
+            this.tavilyKey = cleanKey;
+            try {
+              localStorage.setItem("neon_pet_tavily_key", cleanKey);
+            } catch (_) {}
+          }
+          this.syncBadge();
+        }
+
+        syncBadge() {
+          if (this.engine === "builtin" && this.desktopBridge) {
+            const label = this.builtinModelId.replace("qwen2.5-", "内置 ");
+            this.modelBadgeEl.textContent = label;
+            this.modelBadgeEl.title = `内置 llama.cpp 离线引擎 / ${this.builtinModelId}`;
+          } else {
+            this.modelBadgeEl.textContent = this.model;
+            this.modelBadgeEl.title = `${this.baseUrl} / ${this.model}`;
+          }
+        }
+
+        renderEmptyTip() {
+          this.messagesEl.innerHTML = "";
+          const tip = document.createElement("div");
+          tip.className = "ai-msg empty-tip";
+          tip.textContent =
+            this.engine === "builtin"
+              ? "双击我或点 AI 开聊 · 内置离线引擎（2 分钟空闲自动释放显存）"
+              : "双击我或点 AI 随时开聊 · 本地 Ollama 直连（2 分钟自动释放显存）";
+          this.messagesEl.appendChild(tip);
+        }
+
+        appendMessage(role, text, extraClass = "") {
+          const empty = this.messagesEl.querySelector(".empty-tip");
+          if (empty) empty.remove();
+          const el = document.createElement("div");
+          el.className = `ai-msg ${role}${extraClass ? " " + extraClass : ""}`;
+          el.textContent = text;
+          this.messagesEl.appendChild(el);
+          this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+          return el;
+        }
+
+        positionNearPet() {
+          const popupW = Math.min(332, window.innerWidth - 24);
+          const popupH = this.popupEl.offsetHeight || 200;
+          const margin = 16;
+          let left = this.physics.x - popupW / 2;
+          left = Math.max(margin, Math.min(window.innerWidth - popupW - margin, left));
+
+          let top = this.physics.y + this.physics.bobOffset - 86 * CONFIG.PET_SCALE - popupH;
+          if (top < margin) {
+            top = Math.min(window.innerHeight - popupH - margin, Math.max(margin, this.physics.y - popupH / 2));
+          }
+          this.popupEl.style.left = `${Math.round(left)}px`;
+          this.popupEl.style.top = `${Math.round(top)}px`;
+        }
+
+        open() {
+          this.isOpen = true;
+          this.popupEl.classList.remove("hidden");
+          this.positionNearPet();
+          this.fsm.recordInteraction();
+          this.sound.playClick();
+          if (this.onOpenChange) this.onOpenChange(true);
+          requestAnimationFrame(() => this.inputEl.focus());
+        }
+
+        close() {
+          if (!this.isOpen) return;
+          this.isOpen = false;
+          this.popupEl.classList.add("hidden");
+          if (this.onOpenChange) this.onOpenChange(false);
+        }
+
+        toggle() {
+          if (this.isOpen) this.close();
+          else this.open();
+        }
+
+        clearHistory() {
+          if (this.isThinking) this.stop();
+          this.history = [];
+          this.renderEmptyTip();
+          this.sound.playClick();
+        }
+
+        stop() {
+          if (this.abortController) {
+            this.abortController.abort();
+            this.abortController = null;
+          }
+          this.setThinking(false);
+        }
+
+        setThinking(flag) {
+          this.isThinking = Boolean(flag);
+          this.sendBtn.textContent = this.isThinking ? "停止" : "发送";
+          this.sendBtn.classList.toggle("stop", this.isThinking);
+        }
+
+        containsPoint(clientX, clientY) {
+          if (!this.isOpen) return false;
+          const rect = this.popupEl.getBoundingClientRect();
+          return (
+            clientX >= rect.left &&
+            clientX <= rect.right &&
+            clientY >= rect.top &&
+            clientY <= rect.bottom
+          );
+        }
+
+        async send(rawText) {
+          const text = String(rawText || "").trim();
+          if (!text || this.isThinking) return;
+
+          this.fsm.recordInteraction();
+          if (this.fsm.state === "sleep") {
+            this.fsm.transition("idle", { force: true });
+          }
+
+          this.appendMessage("user", text);
+          this.history.push({ role: "user", content: text });
+          if (this.history.length > 12) {
+            this.history = this.history.slice(-12);
+          }
+
+          const assistantEl = this.appendMessage("assistant", "", "ai-cursor");
+          this.setThinking(true);
+          this.sound.playClick();
+
+          const useBuiltin = this.engine === "builtin" && this.desktopBridge && typeof this.desktopBridge.ensureBuiltinReady === "function";
+          let endpoint = `${this.baseUrl.replace(/\/+$/, "")}/api/chat`;
+          const controller = new AbortController();
+          this.abortController = controller;
+          let fullReply = "";
+          let searchMeta = null;
+
+          try {
+            // 若使用内置离线引擎，先按需确保模型已下载并拉起 llama-server
+            if (useBuiltin) {
+              assistantEl.textContent = "⚙️ 正在准备内置离线引擎...";
+              this.effects.say("滴滴~ 唤醒内置引擎...", 8.0);
+              const readyRes = await this.desktopBridge.ensureBuiltinReady(this.builtinModelId);
+              if (controller.signal.aborted) {
+                throw Object.assign(new Error("aborted"), { name: "AbortError" });
+              }
+              if (readyRes && readyRes.needDownload) {
+                this.history.pop();
+                this.abortController = null;
+                this.setThinking(false);
+                assistantEl.classList.remove("ai-cursor");
+                assistantEl.className = "ai-msg info";
+                assistantEl.innerHTML = "";
+                const card = document.createElement("div");
+                card.className = "inline-dl-card";
+                const info = document.createElement("div");
+                const mInfo = (this.builtinStatus && this.builtinStatus.models || []).find((m) => m.id === this.builtinModelId);
+                const hwTxt = this.builtinStatus && this.builtinStatus.hardware
+                  ? `（当前内存 ${this.builtinStatus.hardware.ramGB}GB${this.builtinStatus.hardware.vramGB ? ` / 显存 ${this.builtinStatus.hardware.vramGB}GB` : ""}）`
+                  : "";
+                info.textContent = `尚未下载离线模型「${mInfo ? mInfo.name : this.builtinModelId}」${hwTxt}，下载一次后即可永久离线免费对话（国内源 ModelScope）。`;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "inline-dl-btn";
+                btn.textContent = `一键下载 ${mInfo ? mInfo.name : this.builtinModelId} (${mInfo ? mInfo.desc : ""})`;
+                const prog = document.createElement("div");
+                prog.style.fontSize = "10.5px";
+                btn.addEventListener("click", () => {
+                  btn.disabled = true;
+                  btn.textContent = "正在下载...";
+                  this.inlineProgressEl = prog;
+                  this.startBuiltinDownload(this.builtinModelId);
+                });
+                card.appendChild(info);
+                card.appendChild(btn);
+                card.appendChild(prog);
+                assistantEl.appendChild(card);
+                return;
+              }
+              if (!readyRes || !readyRes.ok) {
+                throw new Error((readyRes && readyRes.error) || "内置离线引擎启动失败");
+              }
+              endpoint = `${readyRes.endpoint}/v1/chat/completions`;
+              this.refreshBuiltinStatus();
+            }
+
+            // 仅保留单个 system message（兼容 Qwen2.5 模板），联网结果直接注入当前 user 消息
+            const requestMessages = [
+              { role: "system", content: AI_SYSTEM_PROMPT },
+              ...this.history.slice(0, -1)
+            ];
+            let userContentForModel = text;
+
+            if (this.shouldTriggerWebSearch(text) && this.desktopBridge && typeof this.desktopBridge.webSearch === "function") {
+              assistantEl.textContent = "🌐 正在联网检索...";
+              this.effects.say("滴滴~ 联网检索中...", 8.0);
+              const searchRes = await this.desktopBridge.webSearch(text, { tavilyKey: this.tavilyKey });
+              if (controller.signal.aborted) {
+                throw Object.assign(new Error("aborted"), { name: "AbortError" });
+              }
+              if (searchRes && searchRes.ok && Array.isArray(searchRes.results) && searchRes.results.length > 0) {
+                const today = new Date().toLocaleDateString("zh-CN");
+                const formatted = searchRes.results
+                  .map((r, i) => `${i + 1}. ${r.title}\n   摘要：${r.snippet || "无"}\n   链接：${r.url}`)
+                  .join("\n");
+                userContentForModel =
+                  `【实时联网检索结果（当前日期：${today}，来源：${searchRes.engine}）】\n${formatted}\n\n` +
+                  `请优先结合以上检索结果回答下面的用户问题，列出检索到的具体名称和细节；若检索结果与问题无关或信息不足，请自然地结合你自己的知识作答并简短说明。\n用户问题：${text}`;
+                searchMeta = { ok: true, engine: searchRes.engine, results: searchRes.results };
+              } else {
+                const reason = (searchRes && searchRes.error) || "无可用结果";
+                searchMeta = { ok: false, error: reason };
+              }
+              assistantEl.textContent = "";
+              this.effects.say("滴滴~ 整理结果中...", 8.0);
+            } else {
+              assistantEl.textContent = "";
+              this.effects.say("滴滴~ 思考中...", 8.0);
+            }
+            requestMessages.push({ role: "user", content: userContentForModel });
+
+            const reqBody = useBuiltin
+              ? { model: this.builtinModelId, stream: true, messages: requestMessages }
+              : { model: this.model, stream: true, keep_alive: "2m", messages: requestMessages };
+
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: controller.signal,
+              body: JSON.stringify(reqBody)
+            });
+
+            if (!res.ok) {
+              const errText = await res.text().catch(() => "");
+              if (!useBuiltin && res.status === 404) {
+                throw new Error(`未找到模型「${this.model}」，请先在终端运行：ollama pull ${this.model}`);
+              }
+              if (!useBuiltin && res.status === 403) {
+                throw new Error("跨域请求被拒绝（HTTP 403）。请设置系统环境变量 OLLAMA_ORIGINS=* 并重启 Ollama。");
+              }
+              throw new Error(`${useBuiltin ? "内置引擎" : "Ollama"}返回错误（HTTP ${res.status}）：${errText.slice(0, 120) || "未知错误"}`);
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+
+            const processLine = (line) => {
+              const trimmed = line.trim();
+              if (!trimmed) return;
+              if (useBuiltin) {
+                if (!trimmed.startsWith("data:")) return;
+                const payload = trimmed.slice(5).trim();
+                if (!payload || payload === "[DONE]") return;
+                try {
+                  const json = JSON.parse(payload);
+                  const delta = json.choices && json.choices[0] && json.choices[0].delta;
+                  const chunk = delta && typeof delta.content === "string" ? delta.content : "";
+                  if (chunk) {
+                    fullReply += chunk;
+                    assistantEl.textContent = fullReply;
+                    this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+                  }
+                } catch (_) {}
+              } else {
+                try {
+                  const json = JSON.parse(trimmed);
+                  const chunk = json.message && typeof json.message.content === "string" ? json.message.content : "";
+                  if (chunk) {
+                    fullReply += chunk;
+                    assistantEl.textContent = fullReply;
+                    this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+                  }
+                } catch (_) {
+                  // 忽略偶发非 JSON 行
+                }
+              }
+            };
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split("\n");
+              buffer = lines.pop() || "";
+              lines.forEach(processLine);
+            }
+            buffer += decoder.decode();
+            if (buffer.trim()) processLine(buffer);
+
+            assistantEl.classList.remove("ai-cursor");
+            if (!fullReply) {
+              assistantEl.textContent = "（模型返回了空内容）";
+            } else {
+              assistantEl.textContent = fullReply;
+              this.history.push({ role: "assistant", content: fullReply });
+              if (this.history.length > 12) {
+                this.history = this.history.slice(-12);
+              }
+            }
+            if (searchMeta) {
+              if (searchMeta.ok) {
+                const details = document.createElement("details");
+                details.className = "ai-sources";
+                const summary = document.createElement("summary");
+                summary.textContent = `🌐 已参考 ${searchMeta.results.length} 条结果（${searchMeta.engine}）`;
+                details.appendChild(summary);
+                const ul = document.createElement("ul");
+                searchMeta.results.forEach((r) => {
+                  const li = document.createElement("li");
+                  li.textContent = r.title;
+                  ul.appendChild(li);
+                });
+                details.appendChild(ul);
+                assistantEl.appendChild(details);
+              } else {
+                const note = document.createElement("div");
+                note.className = "ai-source-note";
+                note.textContent = `⚠️ 联网搜索未命中（${searchMeta.error}），已使用离线知识回答`;
+                assistantEl.appendChild(note);
+              }
+            }
+            this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+
+            this.abortController = null;
+            this.setThinking(false);
+            this.physics.triggerSquash(0.88, 1.14);
+            this.effects.spawnHearts(this.physics.x, this.physics.y, 2);
+            this.effects.say("回复好啦 ✨", 1.8);
+            this.sound.playHappy();
+          } catch (err) {
+            assistantEl.classList.remove("ai-cursor");
+            this.abortController = null;
+            this.setThinking(false);
+
+            if (err && err.name === "AbortError") {
+              if (!fullReply) assistantEl.textContent = "（已停止生成）";
+              return;
+            }
+
+            // 失败时撤回刚压入的 user 消息，避免污染上下文
+            this.history.pop();
+            assistantEl.className = "ai-msg error";
+            if (err instanceof TypeError) {
+              assistantEl.textContent =
+                `连接失败：无法访问 ${endpoint}。\n请检查：\n1. Ollama 是否已安装并启动（托盘有图标或运行 ollama serve）\n2. 是否已设置 OLLAMA_ORIGINS=* 并重启 Ollama\n3. 控制面板中的地址是否正确`;
+            } else {
+              assistantEl.textContent = err.message || "请求失败，请检查本地 Ollama 服务。";
+            }
+            this.effects.say("连接 Ollama 失败啦", 2.4);
+          }
+        }
+
+        bindEvents() {
+          if (this.webBtn) {
+            this.webBtn.addEventListener("click", () => {
+              this.cycleWebSearchMode();
+              this.sound.playClick();
+            });
+          }
+          this.closeBtn.addEventListener("click", () => this.close());
+          this.clearBtn.addEventListener("click", () => this.clearHistory());
+
+          this.formEl.addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (this.isThinking) {
+              this.stop();
+              return;
+            }
+            const val = this.inputEl.value;
+            this.inputEl.value = "";
+            this.send(val);
+          });
+
+          // 阻止弹窗交互冒泡到画布拖拽
+          ["pointerdown", "pointermove", "pointerup", "click", "keydown"].forEach((evt) => {
+            this.popupEl.addEventListener(evt, (e) => {
+              if (evt === "keydown" && e.key === "Escape") return;
+              e.stopPropagation();
+            });
+          });
+
+          window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && this.isOpen) {
+              this.close();
+            }
+          });
+        }
+      }
+
+      /* ======================================================================
+       * 8. Bootstrap & DesktopPetAPI（供第二阶段桌面壳调用）
+       * ====================================================================== */
+      const desktopBridge =
+        window.ElectronPetBridge && window.ElectronPetBridge.isDesktop ? window.ElectronPetBridge : null;
+
+      try {
+        const savedScale = parseFloat(localStorage.getItem("neon_pet_scale"));
+        if (Number.isFinite(savedScale) && savedScale >= 0.35 && savedScale <= 1.5) {
+          CONFIG.PET_SCALE = savedScale;
+        }
+      } catch (_) {}
+
+      const canvas = document.getElementById("pet-canvas");
+      const panelEl = document.getElementById("control-panel");
+
+      if (desktopBridge) {
+        // 桌面壳模式：全透明背景（html 与 body 均透明）、地面贴合任务栏上方、默认收起右上角面板
+        document.documentElement.classList.add("transparent-mode");
+        document.body.classList.add("transparent-mode");
+        panelEl.classList.add("hidden");
+        CONFIG.FLOOR_OFFSET = 8;
+        CONFIG.INITIAL_X_RATIO = 0.84;
+        const sysNoteEl = document.getElementById("sys-note");
+        if (sysNoteEl) {
+          sysNoteEl.textContent = "已接入桌面端实时采集真实 CPU / 内存；支持 Battery API 电量联动。";
+        }
+      }
+
+      const themeManager = new ThemeManager();
+      const sound = new SoundFX();
+      const physics = new PetPhysics();
+      const effects = new EffectsManager();
+      const renderer = new PetRenderer(canvas, themeManager);
+
+      let controlPanel = null;
+      let input = null;
+      let lastCursorX = -100;
+      let lastCursorY = -100;
+
+      const updateClickThrough = (clientX = lastCursorX, clientY = lastCursorY) => {
+        if (!desktopBridge) return;
+        const interactive =
+          (input && input.isDragging) ||
+          (window.DesktopPetAPI && window.DesktopPetAPI.isInteractiveAt(clientX, clientY));
+        desktopBridge.setIgnoreMouseEvents(!interactive);
+      };
+
+      const fsm = new PetFSM(
+        physics,
+        effects,
+        (newState) => {
+          if (controlPanel) controlPanel.syncState(newState);
+        },
+        sound
+      );
+
+      const todoManager = new TodoManager(
+        () => {
+          fsm.recordInteraction();
+          fsm.transition("happy", { force: true, silent: true });
+          effects.spawnHearts(physics.x, physics.y, 5);
+          effects.say("完成一项！太棒啦 🎉", 2.4);
+          sound.playTodoDone();
+        },
+        () => {
+          if (controlPanel) controlPanel.renderTodos();
+        }
+      );
+
+      const reminderManager = new ReminderManager(fsm, effects, sound, () => {
+        if (controlPanel) controlPanel.syncReminderUI();
+      });
+
+      const systemMonitor = new SystemMonitor(() => {
+        if (controlPanel) controlPanel.syncSystemUI();
+      });
+
+      const aiChat = new AIChatManager({
+        physics,
+        fsm,
+        effects,
+        sound,
+        desktopBridge,
+        onOpenChange: (isOpen) => {
+          if (!desktopBridge) return;
+          if (isOpen) {
+            desktopBridge.setIgnoreMouseEvents(false);
+          } else {
+            updateClickThrough();
+          }
+        },
+        onStatusChange: () => {
+          if (controlPanel) controlPanel.syncAIEngineUI();
+        },
+        onProgress: (p) => {
+          if (controlPanel) controlPanel.syncBuiltinProgress(p);
+        }
+      });
+
+      input = new InputController(
+        canvas,
+        physics,
+        fsm,
+        panelEl,
+        () => reminderManager.checkIn(),
+        () => aiChat.toggle(),
+        () => aiChat.close()
+      );
+      controlPanel = new ControlPanel({
+        fsm,
+        physics,
+        themeManager,
+        sound,
+        todoManager,
+        reminderManager,
+        systemMonitor,
+        aiChat
+      });
+
+      const handleResize = () => {
+        renderer.resize();
+        physics.resize(window.innerWidth, window.innerHeight);
+        if (aiChat.isOpen) aiChat.positionNearPet();
+      };
+      window.addEventListener("resize", handleResize);
+      handleResize();
+
+      const setPanelVisible = (visible) => {
+        panelEl.classList.toggle("hidden", !visible);
+        updateClickThrough();
+        syncTray();
+      };
+
+      const syncTray = () => {
+        if (!desktopBridge) return;
+        desktopBridge.syncTrayState({
+          followMouse: fsm.followMouse,
+          theme: themeManager.current.id,
+          panelVisible: !panelEl.classList.contains("hidden")
+        });
+      };
+
+      const sizeBtns = Array.from(document.querySelectorAll("#pet-size-btns .seg-btn"));
+      const syncSizeButtons = () => {
+        sizeBtns.forEach((btn) => {
+          btn.classList.toggle("active", Math.abs(Number(btn.dataset.scale) - CONFIG.PET_SCALE) < 0.02);
+        });
+      };
+
+      const setPetScale = (scale) => {
+        const num = Number(scale);
+        if (!Number.isFinite(num)) return;
+        const clamped = Math.max(0.35, Math.min(1.5, num));
+        CONFIG.PET_SCALE = clamped;
+        try {
+          localStorage.setItem("neon_pet_scale", String(clamped));
+        } catch (_) {}
+        physics.x = Math.min(physics.maxX, Math.max(physics.minX, physics.x));
+        if (["idle", "walk", "follow"].includes(fsm.state)) {
+          physics.y = physics.restY;
+        } else if (fsm.state === "sleep") {
+          physics.y = physics.sleepY;
+        } else {
+          physics.y = Math.min(physics.floorCenterY, Math.max(52, physics.y));
+        }
+        physics.triggerSquash(1.12, 0.9);
+        if (aiChat.isOpen) aiChat.positionNearPet();
+        syncSizeButtons();
+        updateClickThrough();
+      };
+
+      sizeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setPetScale(btn.dataset.scale);
+          sound.playClick();
+        });
+      });
+      syncSizeButtons();
+
+      const cleanupMemBtn = document.getElementById("cleanup-mem-btn");
+      let isCleaningMem = false;
+      const runMemoryCleanup = async () => {
+        if (isCleaningMem) return;
+        if (!desktopBridge || typeof desktopBridge.cleanupMemory !== "function") {
+          effects.say("系统内存清理需在桌面壳模式下使用", 2.4);
+          sound.playClick();
+          return;
+        }
+        isCleaningMem = true;
+        if (cleanupMemBtn) {
+          cleanupMemBtn.disabled = true;
+          cleanupMemBtn.textContent = "清理中...";
+        }
+        fsm.recordInteraction();
+        if (fsm.state === "sleep") fsm.transition("idle", { force: true });
+        physics.triggerSquash(0.86, 1.18);
+        effects.say("滴滴~ 正在释放内存...", 4.0);
+        sound.playClick();
+        try {
+          const res = await desktopBridge.cleanupMemory(aiChat.baseUrl);
+          if (aiChat && typeof aiChat.refreshBuiltinStatus === "function") {
+            aiChat.refreshBuiltinStatus();
+          }
+          const freed = res && res.freedMB ? res.freedMB : 0;
+          const before = res && typeof res.beforePct === "number" ? res.beforePct : null;
+          const after = res && typeof res.afterPct === "number" ? res.afterPct : null;
+          const unloaded = res && Array.isArray(res.unloadedModels) ? res.unloadedModels : [];
+
+          fsm.transition("happy", { force: true, silent: true });
+          effects.spawnHearts(physics.x, physics.y, 4);
+          sound.playTodoDone();
+
+          if (freed >= 10 || unloaded.length > 0) {
+            const modelTip = unloaded.length > 0 ? " · 已卸载模型" : "";
+            const pctTip = before !== null && after !== null ? `（${before}% → ${after}%）` : "";
+            effects.say(`释放 ${freed}MB${pctTip}${modelTip} ✨`, 3.6);
+          } else {
+            effects.say(`内存已整理，当前占用 ${after !== null ? after + "%" : "正常"} ✨`, 2.8);
+          }
+        } catch (_) {
+          effects.say("内存清理失败，请稍后重试", 2.4);
+        } finally {
+          isCleaningMem = false;
+          if (cleanupMemBtn) {
+            cleanupMemBtn.disabled = false;
+            cleanupMemBtn.textContent = "🧹 一键清理内存";
+          }
+        }
+      };
+
+      if (cleanupMemBtn) {
+        cleanupMemBtn.addEventListener("click", runMemoryCleanup);
+      }
+
+      // 暴露清晰接口，便于第二阶段打包 Tauri / Electron 时接入鼠标穿透、托盘菜单与系统状态推送
+      window.DesktopPetAPI = {
+        /** 判断屏幕/视口坐标是否落在宠物身体范围内（控制面板单独判定） */
+        hitTest: (clientX, clientY) => input.hitTest(clientX, clientY),
+        /** 判断坐标是否落在宠物、控制面板或 AI 对话框上（用于窗口鼠标穿透判定） */
+        isInteractiveAt: (clientX, clientY) => {
+          if (input.hitTest(clientX, clientY)) return true;
+          if (aiChat.containsPoint(clientX, clientY)) return true;
+          if (!panelEl.classList.contains("hidden")) {
+            const rect = panelEl.getBoundingClientRect();
+            return (
+              clientX >= rect.left &&
+              clientX <= rect.right &&
+              clientY >= rect.top &&
+              clientY <= rect.bottom
+            );
+          }
+          return false;
+        },
+        setState: (stateName) => fsm.previewState(stateName),
+        getState: () => fsm.state,
+        setFollowMouse: (enabled) => {
+          fsm.setFollowMouse(enabled);
+          controlPanel.followToggleEl.checked = fsm.followMouse;
+          syncTray();
+        },
+        resetPosition: () => {
+          physics.reset();
+          fsm.transition(fsm.followMouse ? "follow" : "idle", { force: true });
+        },
+        setTransparentMode: (enabled) => {
+          document.documentElement.classList.toggle("transparent-mode", Boolean(enabled));
+          document.body.classList.toggle("transparent-mode", Boolean(enabled));
+        },
+        setPanelVisible,
+        setScale: (scale) => setPetScale(scale),
+        setTheme: (themeId) => {
+          themeManager.setTheme(themeId);
+          controlPanel.syncThemeUI();
+          syncTray();
+        },
+        setMuted: (muted) => {
+          sound.setMuted(muted);
+          controlPanel.syncSoundUI();
+        },
+        updateSystemStats: (stats) => {
+          systemMonitor.updateExternalStats(stats);
+        },
+        triggerReminder: () => {
+          reminderManager.triggerNow();
+        },
+        cleanupMemory: () => runMemoryCleanup(),
+        openAIChat: () => aiChat.open(),
+        closeAIChat: () => aiChat.close(),
+        toggleAIChat: () => aiChat.toggle()
+      };
+
+      if (desktopBridge) {
+        // 动态透明区域鼠标穿透
+        window.addEventListener("mousemove", (e) => {
+          lastCursorX = e.clientX;
+          lastCursorY = e.clientY;
+          updateClickThrough(e.clientX, e.clientY);
+        });
+        window.addEventListener("pointerup", (e) => updateClickThrough(e.clientX, e.clientY));
+        window.addEventListener("blur", () => {
+          if (!input.isDragging && !aiChat.isOpen) {
+            desktopBridge.setIgnoreMouseEvents(true);
+          }
+        });
+
+        // 实时接收 Electron 主进程推送的 Windows CPU / 内存占用
+        desktopBridge.onSystemStats((stats) => {
+          systemMonitor.updateExternalStats(stats);
+        });
+
+        // 响应托盘菜单与全局快捷键
+        desktopBridge.onTrayAction((action) => {
+          if (!action || !action.type) return;
+          switch (action.type) {
+            case "toggle-panel":
+              setPanelVisible(panelEl.classList.contains("hidden"));
+              break;
+            case "set-panel-visible":
+              setPanelVisible(Boolean(action.payload));
+              break;
+            case "open-ai":
+              aiChat.open();
+              break;
+            case "toggle-follow":
+              window.DesktopPetAPI.setFollowMouse(Boolean(action.payload));
+              break;
+            case "set-theme":
+              window.DesktopPetAPI.setTheme(action.payload);
+              break;
+            case "reset-position":
+              window.DesktopPetAPI.resetPosition();
+              break;
+            case "cleanup-memory":
+              runMemoryCleanup();
+              break;
+          }
+        });
+
+        // 桌面模式：右键宠物本身可快速切换控制面板
+        canvas.addEventListener("contextmenu", (e) => {
+          if (input.hitTest(e.clientX, e.clientY)) {
+            e.preventDefault();
+            setPanelVisible(panelEl.classList.contains("hidden"));
+          }
+        });
+
+        // 面板内切换状态/主题时同步托盘勾选
+        document.getElementById("follow-toggle").addEventListener("change", syncTray);
+        document.getElementById("theme-chips").addEventListener("click", () => setTimeout(syncTray, 0));
+        document.getElementById("state-buttons").addEventListener("click", () => setTimeout(syncTray, 0));
+        syncTray();
+      }
+
+      // 开场小招呼
+      effects.say(desktopBridge ? "滴滴~ 右键开面板，双击找我聊天!" : "滴滴~ 我上线啦!", 3.2);
+
+      // 主循环
+      let lastTime = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        reminderManager.update(dt);
+        systemMonitor.update(dt, physics, effects, fsm);
+        fsm.update(dt, now);
+        effects.update(dt, physics, fsm.state, themeManager.current);
+        renderer.render(physics, fsm, effects, systemMonitor.alertLevel, aiChat.isThinking);
+
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
