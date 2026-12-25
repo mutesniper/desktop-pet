@@ -45,22 +45,59 @@ const trayState = {
   panelVisible: false,
   alwaysOnTop: true,
   autoLaunch: false,
-  dockPosition: "bottom-right"
+  dockPosition: "bottom-right",
+  lang: "zh"
 };
 
-const DOCK_OPTIONS = [
-  { id: "top-left", label: "左上角" },
-  { id: "top-right", label: "右上角" },
-  { id: "bottom-left", label: "左下角" },
-  { id: "bottom-right", label: "右下角" }
-];
+const TRAY_I18N = {
+  zh: {
+    tooltip: "Neon Bot 桌面小宠物",
+    hide: (m) => `隐藏挂件 (${m}+Shift+H)`,
+    show: (m) => `显示挂件 (${m}+Shift+H)`,
+    openAI: (m) => `打开 AI 对话 (${m}+Shift+A)`,
+    clipAsk: (m) => `📋 剪贴板快捷问答 (${m}+Shift+Q)`,
+    follow: "追随鼠标",
+    dock: "停靠位置",
+    dockLabels: { "top-left": "左上角", "top-right": "右上角", "bottom-left": "左下角", "bottom-right": "右下角" },
+    theme: "配色芯片",
+    themeLabels: { cyan: "霓虹青", violet: "赛博紫", gold: "黑金", pink: "樱花粉" },
+    panel: "显示控制面板",
+    top: "始终置顶",
+    autoLaunch: "开机自动启动",
+    reset: "重置位置",
+    cleanup: "🧹 一键清理内存",
+    checkUpdate: "🔄 检查更新",
+    langMenu: "语言 / Language",
+    quit: "退出 Neon Bot"
+  },
+  en: {
+    tooltip: "Neon Bot Desktop Pet",
+    hide: (m) => `Hide Pet (${m}+Shift+H)`,
+    show: (m) => `Show Pet (${m}+Shift+H)`,
+    openAI: (m) => `Open AI Chat (${m}+Shift+A)`,
+    clipAsk: (m) => `📋 Clipboard Quick Ask (${m}+Shift+Q)`,
+    follow: "Follow Mouse",
+    dock: "Dock Position",
+    dockLabels: { "top-left": "Top Left", "top-right": "Top Right", "bottom-left": "Bottom Left", "bottom-right": "Bottom Right" },
+    theme: "Color Theme",
+    themeLabels: { cyan: "Neon Cyan", violet: "Cyber Violet", gold: "Obsidian Gold", pink: "Sakura Pink" },
+    panel: "Show Control Panel",
+    top: "Always on Top",
+    autoLaunch: "Launch at Login",
+    reset: "Reset Position",
+    cleanup: "🧹 Clean RAM",
+    checkUpdate: "🔄 Check for Updates",
+    langMenu: "Language / 语言",
+    quit: "Quit Neon Bot"
+  }
+};
 
-const THEME_OPTIONS = [
-  { id: "cyan", label: "霓虹青" },
-  { id: "violet", label: "赛博紫" },
-  { id: "gold", label: "黑金" },
-  { id: "pink", label: "樱花粉" }
-];
+const DOCK_IDS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+const THEME_IDS = ["cyan", "violet", "gold", "pink"];
+
+function getTrayText() {
+  return TRAY_I18N[trayState.lang === "en" ? "en" : "zh"];
+}
 
 /* ============================================================================
  * 1. 程序化生成 16x16 托盘小机器人 PNG 图标（零外部图标文件依赖）
@@ -662,22 +699,32 @@ function openClipboardAskFromSystem() {
 
 function rebuildTrayMenu() {
   if (!tray) return;
+  const L = getTrayText();
+  tray.setToolTip(L.tooltip);
+  const ensureVisible = () => {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+      mainWindow.show();
+      trayState.visible = true;
+      startSystemTelemetry();
+      sendVisibilityState(true);
+    }
+  };
   const menu = Menu.buildFromTemplate([
     {
-      label: trayState.visible ? `隐藏挂件 (${MOD_LABEL}+Shift+H)` : `显示挂件 (${MOD_LABEL}+Shift+H)`,
+      label: trayState.visible ? L.hide(MOD_LABEL) : L.show(MOD_LABEL),
       click: toggleWindowVisibility
     },
     {
-      label: `打开 AI 对话 (${MOD_LABEL}+Shift+A)`,
+      label: L.openAI(MOD_LABEL),
       click: openAIChatFromSystem
     },
     {
-      label: `📋 剪贴板快捷问答 (${MOD_LABEL}+Shift+Q)`,
+      label: L.clipAsk(MOD_LABEL),
       click: openClipboardAskFromSystem
     },
     { type: "separator" },
     {
-      label: "追随鼠标",
+      label: L.follow,
       type: "checkbox",
       checked: trayState.followMouse,
       click: (item) => {
@@ -686,37 +733,32 @@ function rebuildTrayMenu() {
       }
     },
     {
-      label: "停靠位置",
-      submenu: DOCK_OPTIONS.map((d) => ({
-        label: d.label,
+      label: L.dock,
+      submenu: DOCK_IDS.map((id) => ({
+        label: L.dockLabels[id],
         type: "radio",
-        checked: trayState.dockPosition === d.id,
+        checked: trayState.dockPosition === id,
         click: () => {
-          trayState.dockPosition = d.id;
-          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-            mainWindow.show();
-            trayState.visible = true;
-            startSystemTelemetry();
-            sendVisibilityState(true);
-          }
-          sendTrayAction("set-dock", d.id);
+          trayState.dockPosition = id;
+          ensureVisible();
+          sendTrayAction("set-dock", id);
         }
       }))
     },
     {
-      label: "配色芯片",
-      submenu: THEME_OPTIONS.map((t) => ({
-        label: t.label,
+      label: L.theme,
+      submenu: THEME_IDS.map((id) => ({
+        label: L.themeLabels[id],
         type: "radio",
-        checked: trayState.theme === t.id,
+        checked: trayState.theme === id,
         click: () => {
-          trayState.theme = t.id;
-          sendTrayAction("set-theme", t.id);
+          trayState.theme = id;
+          sendTrayAction("set-theme", id);
         }
       }))
     },
     {
-      label: "显示右上角面板",
+      label: L.panel,
       type: "checkbox",
       checked: trayState.panelVisible,
       click: (item) => {
@@ -725,7 +767,7 @@ function rebuildTrayMenu() {
       }
     },
     {
-      label: "始终置顶",
+      label: L.top,
       type: "checkbox",
       checked: trayState.alwaysOnTop,
       click: (item) => {
@@ -736,7 +778,7 @@ function rebuildTrayMenu() {
       }
     },
     {
-      label: "开机自动启动",
+      label: L.autoLaunch,
       type: "checkbox",
       checked: trayState.autoLaunch,
       click: (item) => {
@@ -744,44 +786,54 @@ function rebuildTrayMenu() {
       }
     },
     {
-      label: "重置位置",
-      click: () => {
-        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-          mainWindow.show();
-          trayState.visible = true;
-          startSystemTelemetry();
-          sendVisibilityState(true);
+      label: L.langMenu,
+      submenu: [
+        {
+          label: "简体中文",
+          type: "radio",
+          checked: trayState.lang !== "en",
+          click: () => {
+            trayState.lang = "zh";
+            rebuildTrayMenu();
+            sendTrayAction("set-lang", "zh");
+          }
+        },
+        {
+          label: "English",
+          type: "radio",
+          checked: trayState.lang === "en",
+          click: () => {
+            trayState.lang = "en";
+            rebuildTrayMenu();
+            sendTrayAction("set-lang", "en");
+          }
         }
+      ]
+    },
+    {
+      label: L.reset,
+      click: () => {
+        ensureVisible();
         sendTrayAction("reset-position");
       }
     },
     {
-      label: "🧹 一键清理内存",
+      label: L.cleanup,
       click: () => {
-        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-          mainWindow.show();
-          trayState.visible = true;
-          startSystemTelemetry();
-          sendVisibilityState(true);
-        }
+        ensureVisible();
         sendTrayAction("cleanup-memory");
       }
     },
     {
-      label: "🔄 检查更新",
+      label: L.checkUpdate,
       click: () => {
-        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-          mainWindow.show();
-          trayState.visible = true;
-          startSystemTelemetry();
-          sendVisibilityState(true);
-        }
+        ensureVisible();
         sendTrayAction("check-update");
       }
     },
     { type: "separator" },
     {
-      label: "退出 Neon Bot",
+      label: L.quit,
       click: () => {
         app.quit();
       }
@@ -910,6 +962,7 @@ ipcMain.on("pet:sync-tray", (_event, state) => {
   if (typeof state.theme === "string") trayState.theme = state.theme;
   if (typeof state.panelVisible === "boolean") trayState.panelVisible = state.panelVisible;
   if (typeof state.dockPosition === "string") trayState.dockPosition = state.dockPosition;
+  if (state.lang === "zh" || state.lang === "en") trayState.lang = state.lang;
   rebuildTrayMenu();
 });
 
@@ -1122,6 +1175,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     if (IS_MAC && app.dock) app.dock.hide();
     Menu.setApplicationMenu(null);
+    trayState.lang = /^zh/i.test(app.getLocale()) ? "zh" : "en";
     trayState.autoLaunch = getAutoLaunchEnabled();
     createWindow();
     createTray();

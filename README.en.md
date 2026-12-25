@@ -15,6 +15,7 @@ A floating neon mecha robot for your desktop (**Windows & macOS**): procedurally
   - **4 color themes** (Neon Cyan / Cyber Violet / Obsidian Gold / Sakura Pink) and **3 sizes** (S / M / L), saved in `localStorage`.
 - **Cross-Platform Desktop Experience (Windows & macOS)**
   - **4-corner docking**: snap to top-left, top-right, bottom-left, or bottom-right (speech bubbles & AI popup flip downward near the top edge; the control panel shifts left when docked top-right).
+  - **Native bilingual UI (Chinese / English)**: automatically detects your OS locale on first launch and switches all UI panels, bubbles, reminders, tray/menu-bar items, smart-search triggers, and default AI persona between English and Chinese from the **Mecha** tab or tray menu.
   - **macOS native polish**: hidden from Dock (`LSUIElement` / `app.dock.hide()`), hidden from Mission Control, visible across all Spaces and fullscreen apps, menu-bar tray icon, `Option + Shift` shortcuts, native Login Items auto-launch, and Apple Silicon unified memory detection for Metal.
   - **Windows native polish**: frameless DWM-clean transparent overlay (Electron 38+), portable `.exe` auto-launch support (`PORTABLE_EXECUTABLE_FILE`), and safe `EmptyWorkingSet` RAM cleanup.
   - **Low CPU/RAM adaptive engine**: V8 heap cap (`--max-old-space-size=128`), disabled HTTP disk cache, spellcheck off, rendering & telemetry paused while hidden, DPR capped at `1.5`, dirty-rect `clearRect`, batched pixel LED drawing, and state-adaptive FPS throttling (`45fps` active / `30fps` walk / `24fps` idle / `12fps` sleep).

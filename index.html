@@ -226,6 +226,19 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      max-height: calc(100vh - 108px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    }
+
+    .panel-body::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .panel-body::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
     }
 
     .control-panel.collapsed .panel-body {
@@ -1360,74 +1373,74 @@
 <body>
   <canvas id="pet-canvas"></canvas>
   <div class="floor-guide" id="floor-guide"></div>
-  <div class="hint-pill">点击摸头 · 按住拖拽 · 快速甩出触发眩晕 · 15秒无交互自动打盹</div>
+  <div class="hint-pill" data-i18n="hintPill">点击摸头 · 按住拖拽 · 快速甩出触发眩晕 · 15秒无交互自动打盹</div>
 
-  <aside class="control-panel" id="control-panel" aria-label="宠物控制面板">
+  <aside class="control-panel" id="control-panel" aria-label="Control Panel">
     <div class="panel-header" id="panel-toggle">
       <div class="panel-title-wrap">
         <span class="status-dot"></span>
-        <span>控制面板</span>
+        <span data-i18n="panelTitle">控制面板</span>
         <span class="state-badge" id="state-badge">idle</span>
       </div>
       <div class="header-actions">
-        <button type="button" class="icon-btn ai-pill" id="quick-ai-btn" title="打开本地 AI 对话 (也可双击机器人)" aria-label="打开 AI 对话">AI</button>
-        <button type="button" class="icon-btn" id="quick-mute-btn" title="静音 / 开启音效" aria-label="切换静音">🔊</button>
+        <button type="button" class="icon-btn ai-pill" id="quick-ai-btn" data-i18n-title="quickAiTitle" title="打开本地 AI 对话 (也可双击机器人)" aria-label="AI Chat">AI</button>
+        <button type="button" class="icon-btn" id="quick-mute-btn" data-i18n-title="quickMuteTitle" title="静音 / 开启音效" aria-label="Toggle Sound">🔊</button>
         <span class="toggle-chevron" aria-hidden="true">▲</span>
       </div>
     </div>
 
     <div class="panel-tabs" id="panel-tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="actions" role="tab">动作</button>
-      <button type="button" class="tab-btn" data-tab="todo" role="tab">待办</button>
-      <button type="button" class="tab-btn" data-tab="reminder" role="tab">提醒</button>
-      <button type="button" class="tab-btn" data-tab="mecha" role="tab">机甲<span class="tab-dot hidden" id="mecha-update-dot"></span></button>
+      <button type="button" class="tab-btn active" data-tab="actions" role="tab" data-i18n="tabActions">动作</button>
+      <button type="button" class="tab-btn" data-tab="todo" role="tab" data-i18n="tabTodo">待办</button>
+      <button type="button" class="tab-btn" data-tab="reminder" role="tab" data-i18n="tabReminder">提醒</button>
+      <button type="button" class="tab-btn" data-tab="mecha" role="tab"><span data-i18n="tabMecha">机甲</span><span class="tab-dot hidden" id="mecha-update-dot"></span></button>
     </div>
 
     <div class="panel-body">
       <!-- 动作标签页 -->
       <div class="tab-pane active" data-pane="actions">
         <div>
-          <span class="section-label">状态预览</span>
+          <span class="section-label" data-i18n="statePreview">状态预览</span>
           <div class="state-grid" id="state-buttons">
-            <button type="button" class="state-btn" data-state="idle">待机 idle</button>
-            <button type="button" class="state-btn" data-state="walk">闲逛 walk</button>
-            <button type="button" class="state-btn" data-state="follow">追鼠标 follow</button>
-            <button type="button" class="state-btn" data-state="happy">开心 happy</button>
-            <button type="button" class="state-btn" data-state="drag">拎起 drag</button>
-            <button type="button" class="state-btn" data-state="fall">掉落 fall</button>
-            <button type="button" class="state-btn" data-state="dizzy">眩晕 dizzy</button>
-            <button type="button" class="state-btn" data-state="sleep">打盹 sleep</button>
+            <button type="button" class="state-btn" data-state="idle" data-i18n="state_idle">待机 idle</button>
+            <button type="button" class="state-btn" data-state="walk" data-i18n="state_walk">闲逛 walk</button>
+            <button type="button" class="state-btn" data-state="follow" data-i18n="state_follow">追鼠标 follow</button>
+            <button type="button" class="state-btn" data-state="happy" data-i18n="state_happy">开心 happy</button>
+            <button type="button" class="state-btn" data-state="drag" data-i18n="state_drag">拎起 drag</button>
+            <button type="button" class="state-btn" data-state="fall" data-i18n="state_fall">掉落 fall</button>
+            <button type="button" class="state-btn" data-state="dizzy" data-i18n="state_dizzy">眩晕 dizzy</button>
+            <button type="button" class="state-btn" data-state="sleep" data-i18n="state_sleep">打盹 sleep</button>
           </div>
         </div>
         <div class="panel-divider"></div>
         <div class="panel-row">
-          <span>追随鼠标</span>
-          <label class="switch" title="开启后宠物会快速靠近鼠标 X 坐标">
+          <span data-i18n="followMouse">追随鼠标</span>
+          <label class="switch" data-i18n-title="followMouseTitle" title="开启后宠物会快速靠近鼠标 X 坐标">
             <input type="checkbox" id="follow-toggle" />
             <span class="slider"></span>
           </label>
         </div>
         <div>
-          <span class="section-label">停靠位置</span>
+          <span class="section-label" data-i18n="dockPosition">停靠位置</span>
           <div class="dock-grid" id="dock-btns">
-            <button type="button" class="seg-btn" data-dock="top-left">↖ 左上角</button>
-            <button type="button" class="seg-btn" data-dock="top-right">↗ 右上角</button>
-            <button type="button" class="seg-btn" data-dock="bottom-left">↙ 左下角</button>
-            <button type="button" class="seg-btn active" data-dock="bottom-right">↘ 右下角</button>
+            <button type="button" class="seg-btn" data-dock="top-left" data-i18n="dockTopLeft">↖ 左上角</button>
+            <button type="button" class="seg-btn" data-dock="top-right" data-i18n="dockTopRight">↗ 右上角</button>
+            <button type="button" class="seg-btn" data-dock="bottom-left" data-i18n="dockBottomLeft">↙ 左下角</button>
+            <button type="button" class="seg-btn active" data-dock="bottom-right" data-i18n="dockBottomRight">↘ 右下角</button>
           </div>
         </div>
-        <button type="button" class="action-btn" id="reset-btn">重置位置</button>
+        <button type="button" class="action-btn" id="reset-btn" data-i18n="resetBtn">重置位置</button>
       </div>
 
       <!-- 今日待办标签页 -->
       <div class="tab-pane" data-pane="todo">
         <div class="todo-meta">
           <span id="todo-counter">已完成 0/0</span>
-          <button type="button" class="link-btn" id="todo-clear-btn">清空已完成</button>
+          <button type="button" class="link-btn" id="todo-clear-btn" data-i18n="todoClearDone">清空已完成</button>
         </div>
         <form class="todo-form" id="todo-form">
-          <input type="text" class="todo-input" id="todo-input" placeholder="添加今日待办..." maxlength="60" />
-          <button type="submit" class="todo-add-btn">添加</button>
+          <input type="text" class="todo-input" id="todo-input" data-i18n-placeholder="todoPlaceholder" placeholder="添加今日待办..." maxlength="60" />
+          <button type="submit" class="todo-add-btn" data-i18n="todoAdd">添加</button>
         </form>
         <div class="todo-list" id="todo-list"></div>
       </div>
@@ -1435,52 +1448,59 @@
       <!-- 健康提醒标签页 -->
       <div class="tab-pane" data-pane="reminder">
         <div class="panel-row">
-          <span>定时提醒</span>
-          <label class="switch" title="开启喝水 / 护眼 / 久坐轮换提醒">
+          <span data-i18n="reminderLabel">定时提醒</span>
+          <label class="switch" data-i18n-title="reminderTitle" title="开启喝水 / 护眼 / 久坐轮换提醒">
             <input type="checkbox" id="reminder-toggle" checked />
             <span class="slider"></span>
           </label>
         </div>
         <div>
-          <span class="section-label">提醒间隔</span>
+          <span class="section-label" data-i18n="reminderInterval">提醒间隔</span>
           <div class="seg-group" id="reminder-intervals">
-            <button type="button" class="seg-btn" data-min="30">30分</button>
-            <button type="button" class="seg-btn active" data-min="45">45分</button>
-            <button type="button" class="seg-btn" data-min="60">60分</button>
+            <button type="button" class="seg-btn" data-min="30" data-i18n="min30">30分</button>
+            <button type="button" class="seg-btn active" data-min="45" data-i18n="min45">45分</button>
+            <button type="button" class="seg-btn" data-min="60" data-i18n="min60">60分</button>
           </div>
         </div>
         <div class="status-card">
           <span style="font-size:11px;color:var(--text-muted);" id="reminder-next-label">下一项：喝水 💧</span>
           <span class="countdown-val" id="reminder-countdown">45:00</span>
         </div>
-        <button type="button" class="action-btn primary hidden" id="reminder-checkin-btn">我已打卡 ✓</button>
-        <button type="button" class="action-btn" id="reminder-test-btn">立即测试提醒</button>
+        <button type="button" class="action-btn primary hidden" id="reminder-checkin-btn" data-i18n="reminderCheckin">我已打卡 ✓</button>
+        <button type="button" class="action-btn" id="reminder-test-btn" data-i18n="reminderTest">立即测试提醒</button>
       </div>
 
       <!-- 机甲设置与系统监控标签页 -->
       <div class="tab-pane" data-pane="mecha">
         <div>
-          <span class="section-label">配色芯片 / 换肤</span>
+          <span class="section-label" data-i18n="langLabel">语言 / Language</span>
+          <div class="engine-seg" id="lang-switch">
+            <button type="button" class="seg-btn active" data-lang="zh">中文</button>
+            <button type="button" class="seg-btn" data-lang="en">English</button>
+          </div>
+        </div>
+        <div>
+          <span class="section-label" data-i18n="themeLabel">配色芯片 / 换肤</span>
           <div class="theme-grid" id="theme-chips"></div>
         </div>
         <div>
-          <span class="section-label">机器人大小</span>
+          <span class="section-label" data-i18n="sizeLabel">机器人大小</span>
           <div class="seg-group" id="pet-size-btns">
-            <button type="button" class="seg-btn" data-scale="0.52">小</button>
-            <button type="button" class="seg-btn active" data-scale="0.68">中</button>
-            <button type="button" class="seg-btn" data-scale="0.88">大</button>
+            <button type="button" class="seg-btn" data-scale="0.52" data-i18n="sizeS">小</button>
+            <button type="button" class="seg-btn active" data-scale="0.68" data-i18n="sizeM">中</button>
+            <button type="button" class="seg-btn" data-scale="0.88" data-i18n="sizeL">大</button>
           </div>
         </div>
         <div class="panel-row">
-          <span>机甲音效</span>
-          <label class="switch" title="原生 Web Audio 合成电子提示音">
+          <span data-i18n="soundLabel">机甲音效</span>
+          <label class="switch" data-i18n-title="soundTitle" title="原生 Web Audio 合成电子提示音">
             <input type="checkbox" id="sound-toggle" checked />
             <span class="slider"></span>
           </label>
         </div>
         <div class="panel-row hidden" id="auto-launch-row">
-          <span>开机自启</span>
-          <label class="switch" title="登录系统时自动启动 Neon Bot">
+          <span data-i18n="autoLaunchLabel">开机自启</span>
+          <label class="switch" data-i18n-title="autoLaunchTitle" title="登录系统时自动启动 Neon Bot">
             <input type="checkbox" id="auto-launch-toggle" />
             <span class="slider"></span>
           </label>
@@ -1488,19 +1508,19 @@
         <div class="panel-divider"></div>
         <div>
           <div class="panel-row" style="margin-bottom:4px;">
-            <span class="section-label" style="margin:0;">系统状态联动</span>
+            <span class="section-label" style="margin:0;" data-i18n="sysTitle">系统状态联动</span>
             <span style="font-size:10px;color:var(--text-muted);" id="sys-mode-tag">浏览器模式</span>
           </div>
           <div class="sys-badges">
             <div class="sys-badge" id="badge-cpu">CPU<strong id="val-cpu">--%</strong></div>
-            <div class="sys-badge" id="badge-mem">内存<strong id="val-mem">--%</strong></div>
-            <div class="sys-badge" id="badge-bat">电量<strong id="val-bat">--%</strong></div>
+            <div class="sys-badge" id="badge-mem"><span data-i18n="memShort">内存</span><strong id="val-mem">--%</strong></div>
+            <div class="sys-badge" id="badge-bat"><span data-i18n="batShort">电量</span><strong id="val-bat">--%</strong></div>
           </div>
-          <button type="button" class="action-btn" id="cleanup-mem-btn" style="margin-top:6px;">🧹 一键清理内存</button>
+          <button type="button" class="action-btn" id="cleanup-mem-btn" style="margin-top:6px;" data-i18n="cleanupBtn">🧹 一键清理内存</button>
         </div>
         <div class="panel-row">
-          <span>模拟测试</span>
-          <label class="switch" title="在网页版里手动滑块测试过热 / 低电量反应">
+          <span data-i18n="simToggle">模拟测试</span>
+          <label class="switch" data-i18n-title="simTitle" title="在网页版里手动滑块测试过热 / 低电量反应">
             <input type="checkbox" id="sys-sim-toggle" />
             <span class="slider"></span>
           </label>
@@ -1512,30 +1532,30 @@
             <span class="sim-val" id="sim-cpu-val">90%</span>
           </div>
           <div class="sim-row">
-            <span>内存</span>
+            <span data-i18n="memShort">内存</span>
             <input type="range" id="sim-mem" min="0" max="100" value="55" />
             <span class="sim-val" id="sim-mem-val">55%</span>
           </div>
           <div class="sim-row">
-            <span>电量</span>
+            <span data-i18n="batShort">电量</span>
             <input type="range" id="sim-bat" min="0" max="100" value="18" />
             <span class="sim-val" id="sim-bat-val">18%</span>
           </div>
         </div>
-        <div class="mini-note" id="sys-note">网页版读真实 Battery API；第二阶段桌面壳通过 <code>DesktopPetAPI.updateSystemStats()</code> 推送真实 CPU/内存。</div>
+        <div class="mini-note" id="sys-note">网页版读真实 Battery API；桌面壳推送真实 CPU/内存。</div>
         <div class="panel-divider"></div>
-        <span class="section-label" style="margin:0;">本地 AI 引擎</span>
+        <span class="section-label" style="margin:0;" data-i18n="aiEngineTitle">本地 AI 引擎</span>
         <div class="engine-seg hidden" id="ai-engine-switch">
-          <button type="button" class="seg-btn active" data-engine="ollama">本机 Ollama</button>
-          <button type="button" class="seg-btn" data-engine="builtin">内置离线引擎</button>
+          <button type="button" class="seg-btn active" data-engine="ollama" data-i18n="engineOllama">本机 Ollama</button>
+          <button type="button" class="seg-btn" data-engine="builtin" data-i18n="engineBuiltin">内置离线引擎</button>
         </div>
         <div id="ollama-config-wrap" style="display:flex;flex-direction:column;gap:7px;">
           <label class="config-field">
-            <span>Ollama 地址</span>
+            <span data-i18n="ollamaUrl">Ollama 地址</span>
             <input type="text" class="todo-input" id="ollama-url-input" placeholder="http://localhost:11434" />
           </label>
           <label class="config-field">
-            <span>模型名称</span>
+            <span data-i18n="ollamaModel">模型名称</span>
             <input type="text" class="todo-input" id="ollama-model-input" placeholder="qwen2.5:7b" />
           </label>
         </div>
@@ -1545,41 +1565,41 @@
           <div class="builtin-progress hidden" id="builtin-progress-wrap">
             <div class="panel-row" style="padding:0;">
               <span id="builtin-progress-text">下载中...</span>
-              <button type="button" class="link-btn" id="builtin-cancel-btn">取消</button>
+              <button type="button" class="link-btn" id="builtin-cancel-btn" data-i18n="cancel">取消</button>
             </div>
             <div class="builtin-bar-track"><div class="builtin-bar-fill" id="builtin-bar-fill"></div></div>
           </div>
-          <button type="button" class="action-btn hidden" id="builtin-stop-btn">释放内置引擎显存</button>
+          <button type="button" class="action-btn hidden" id="builtin-stop-btn" data-i18n="builtinStop">释放内置引擎显存</button>
         </div>
         <label class="config-field">
-          <span>Tavily Key (可选，增强通用联网)</span>
-          <input type="password" class="todo-input" id="tavily-key-input" placeholder="tvly-... 留空则用免费路由" autocomplete="off" />
+          <span data-i18n="tavilyLabel">Tavily Key (可选，增强通用联网)</span>
+          <input type="password" class="todo-input" id="tavily-key-input" data-i18n-placeholder="tavilyPlaceholder" placeholder="tvly-... 留空则用免费路由" autocomplete="off" />
         </label>
-        <button type="button" class="action-btn primary" id="open-ai-btn">AI 对话</button>
+        <button type="button" class="action-btn primary" id="open-ai-btn" data-i18n="openAiBtn">AI 对话</button>
         <div id="update-section" class="builtin-box hidden">
           <div class="panel-divider"></div>
           <div class="panel-row" style="padding:0;">
-            <span class="section-label" style="margin:0;">版本更新 · <strong id="app-version-label" style="color:var(--text-main);">v0.4.0</strong></span>
-            <button type="button" class="mini-chip-btn" id="check-update-btn">检查更新</button>
+            <span class="section-label" style="margin:0;"><span data-i18n="updateTitle">版本更新</span> · <strong id="app-version-label" style="color:var(--text-main);">v0.4.0</strong></span>
+            <button type="button" class="mini-chip-btn" id="check-update-btn" data-i18n="checkUpdate">检查更新</button>
           </div>
-          <div class="mini-note" id="update-status-text">自动检测 GitHub 最新版（直连失败自动切国内镜像）</div>
+          <div class="mini-note" id="update-status-text" data-i18n="updateStatusDefault">自动检测 GitHub 最新版（直连失败自动切国内镜像）</div>
           <div id="update-info-box" class="builtin-box hidden">
             <div class="update-notes" id="update-notes"></div>
             <div class="update-actions">
-              <button type="button" class="action-btn primary" id="download-update-btn">⬇ 下载新版</button>
-              <button type="button" class="action-btn" id="open-release-btn">发布页</button>
+              <button type="button" class="action-btn primary" id="download-update-btn" data-i18n="downloadNew">⬇ 下载新版</button>
+              <button type="button" class="action-btn" id="open-release-btn" data-i18n="releasePage">发布页</button>
             </div>
           </div>
           <div class="builtin-progress hidden" id="update-progress-wrap">
             <div class="panel-row" style="padding:0;">
               <span id="update-progress-text">下载中...</span>
-              <button type="button" class="link-btn" id="cancel-update-btn">取消</button>
+              <button type="button" class="link-btn" id="cancel-update-btn" data-i18n="cancel">取消</button>
             </div>
             <div class="builtin-bar-track"><div class="builtin-bar-fill" id="update-bar-fill"></div></div>
           </div>
           <div id="update-done-box" class="builtin-box hidden">
             <div class="builtin-hw" id="update-done-text">已下载完成，关闭旧版后双击新版即可！</div>
-            <button type="button" class="action-btn" id="reveal-update-btn">📂 打开所在文件夹</button>
+            <button type="button" class="action-btn" id="reveal-update-btn" data-i18n="revealFolder">📂 打开所在文件夹</button>
           </div>
         </div>
       </div>
@@ -1587,7 +1607,7 @@
   </aside>
 
   <!-- 悬浮赛博 AI 对话框（双击机器人或点 AI 按钮唤出） -->
-  <section class="ai-chat-popup hidden" id="ai-chat-popup" aria-label="本地 AI 快捷对话">
+  <section class="ai-chat-popup hidden" id="ai-chat-popup" aria-label="AI Chat">
     <div class="ai-chat-header">
       <div class="ai-title-group">
         <span class="status-dot"></span>
@@ -1596,34 +1616,477 @@
       </div>
       <div class="ai-header-btns">
         <button type="button" class="ai-ghost-btn" id="ai-clip-btn" title="剪贴板快捷问答 (Alt+Shift+Q)">📋</button>
-        <button type="button" class="ai-ghost-btn" id="ai-web-btn" title="智能联网：仅在需要实时/外部信息时搜索（点击切换：智能 → 强制 → 离线）">🌐 智能</button>
-        <button type="button" class="ai-ghost-btn" id="ai-clear-btn" title="清空对话记录">清空</button>
-        <button type="button" class="ai-ghost-btn" id="ai-close-btn" title="收起 (Esc)">×</button>
+        <button type="button" class="ai-ghost-btn" id="ai-web-btn" title="智能联网">🌐 智能</button>
+        <button type="button" class="ai-ghost-btn" id="ai-clear-btn" data-i18n="aiClear" data-i18n-title="aiClearTitle" title="清空对话记录">清空</button>
+        <button type="button" class="ai-ghost-btn" id="ai-close-btn" data-i18n-title="aiCloseTitle" title="收起 (Esc)">×</button>
       </div>
     </div>
     <div class="ai-messages" id="ai-messages"></div>
     <div class="ai-clip-bar hidden" id="ai-clip-bar">
       <div class="ai-clip-top">
         <span class="ai-clip-preview" id="ai-clip-preview"></span>
-        <button type="button" class="ai-ghost-btn" id="ai-clip-close" title="忽略剪贴板内容">×</button>
+        <button type="button" class="ai-ghost-btn" id="ai-clip-close" data-i18n-title="clipIgnoreTitle" title="忽略剪贴板内容">×</button>
       </div>
       <div class="ai-clip-actions">
-        <button type="button" class="ai-clip-chip" data-clip-action="translate">🌐 翻译</button>
-        <button type="button" class="ai-clip-chip" data-clip-action="explain">💡 解释</button>
-        <button type="button" class="ai-clip-chip" data-clip-action="debug">🐛 排错</button>
-        <button type="button" class="ai-clip-chip" data-clip-action="summarize">📝 总结</button>
+        <button type="button" class="ai-clip-chip" data-clip-action="translate" data-i18n="clipTranslate">🌐 翻译</button>
+        <button type="button" class="ai-clip-chip" data-clip-action="explain" data-i18n="clipExplain">💡 解释</button>
+        <button type="button" class="ai-clip-chip" data-clip-action="debug" data-i18n="clipDebug">🐛 排错</button>
+        <button type="button" class="ai-clip-chip" data-clip-action="summarize" data-i18n="clipSummarize">📝 总结</button>
       </div>
     </div>
     <form class="ai-form" id="ai-form">
-      <input type="text" class="ai-chat-input" id="ai-input" placeholder="问我点什么... (Esc 收起)" autocomplete="off" />
-      <button type="submit" class="ai-send-btn" id="ai-send-btn">发送</button>
-      <button type="button" class="ai-send-btn stop hidden" id="ai-stop-btn">■ 停止</button>
+      <input type="text" class="ai-chat-input" id="ai-input" data-i18n-placeholder="aiInputPlaceholder" placeholder="问我点什么... (Esc 收起)" autocomplete="off" />
+      <button type="submit" class="ai-send-btn" id="ai-send-btn" data-i18n="aiSend">发送</button>
+      <button type="button" class="ai-send-btn stop hidden" id="ai-stop-btn" data-i18n="aiStop">■ 停止</button>
     </form>
   </section>
 
   <script>
     (() => {
       "use strict";
+
+      /* ======================================================================
+       * 0. I18N — 零依赖中 / 英双语字典（首次自动跟随系统语言，支持手动切换）
+       * ====================================================================== */
+      const I18N = {
+        zh: {
+          pageTitle: "Neon Bot - 桌面小宠物",
+          hintPill: "点击摸头 · 按住拖拽 · 快速甩出触发眩晕 · 15秒无交互自动打盹",
+          panelTitle: "控制面板",
+          quickAiTitle: "打开本地 AI 对话 (也可双击机器人)",
+          quickMuteTitle: "静音 / 开启音效",
+          tabActions: "动作",
+          tabTodo: "待办",
+          tabReminder: "提醒",
+          tabMecha: "机甲",
+          statePreview: "状态预览",
+          state_idle: "待机 idle",
+          state_walk: "闲逛 walk",
+          state_follow: "追鼠标 follow",
+          state_happy: "开心 happy",
+          state_drag: "拎起 drag",
+          state_fall: "掉落 fall",
+          state_dizzy: "眩晕 dizzy",
+          state_sleep: "打盹 sleep",
+          followMouse: "追随鼠标",
+          followMouseTitle: "开启后宠物会快速靠近鼠标 X 坐标",
+          dockPosition: "停靠位置",
+          dockTopLeft: "↖ 左上角",
+          dockTopRight: "↗ 右上角",
+          dockBottomLeft: "↙ 左下角",
+          dockBottomRight: "↘ 右下角",
+          resetBtn: "重置位置",
+          todoCounter: "已完成 {done}/{total}",
+          todoClearDone: "清空已完成",
+          todoPlaceholder: "添加今日待办...",
+          todoAdd: "添加",
+          todoEmpty: "今天没有待办，轻松一下~",
+          todoDelTitle: "删除",
+          todoInit1: "试试双击摸头和高速甩飞",
+          todoInit2: "完成一条待办领机器人比心",
+          todoDoneBubble: "完成一项！太棒啦 🎉",
+          reminderLabel: "定时提醒",
+          reminderTitle: "开启喝水 / 护眼 / 久坐轮换提醒",
+          reminderInterval: "提醒间隔",
+          min30: "30分",
+          min45: "45分",
+          min60: "60分",
+          reminderCheckin: "我已打卡 ✓",
+          reminderTest: "立即测试提醒",
+          reminderWaiting: "等待打卡",
+          reminderActive: "提醒中：{label}",
+          reminderNext: "下一项：{label}",
+          reminderWater: "喝水 💧",
+          reminderWaterMsg: "该喝水啦 💧 补充能量！",
+          reminderEye: "护眼 👀",
+          reminderEyeMsg: "护眼时间 👀 远眺 20 秒吧",
+          reminderStretch: "起身活动 🧘",
+          reminderStretchMsg: "久坐提醒 🧘 起来伸个懒腰~",
+          reminderCheckedIn: "打卡成功！继续加油 ✨",
+          langLabel: "语言 / Language",
+          themeLabel: "配色芯片 / 换肤",
+          theme_cyan: "霓虹青",
+          theme_violet: "赛博紫",
+          theme_gold: "黑金",
+          theme_pink: "樱花粉",
+          sizeLabel: "机器人大小",
+          sizeS: "小",
+          sizeM: "中",
+          sizeL: "大",
+          soundLabel: "机甲音效",
+          soundTitle: "原生 Web Audio 合成电子提示音",
+          autoLaunchLabel: "开机自启",
+          autoLaunchTitle: "登录系统时自动启动 Neon Bot",
+          sysTitle: "系统状态联动",
+          sysModeDesktop: "桌面端实时",
+          sysModeSim: "模拟测试中",
+          sysModeBrowser: "浏览器模式",
+          memShort: "内存",
+          batShort: "电量",
+          cleanupBtn: "🧹 一键清理内存",
+          cleaningBtn: "清理中...",
+          cleanupDesktopOnly: "系统内存清理需在桌面壳模式下使用",
+          cleanupStart: "滴滴~ 正在释放内存...",
+          cleanupModelTip: " · 已卸载模型",
+          cleanupFreed: "释放 {freed}MB{pct}{model} ✨",
+          cleanupDone: "内存已整理，当前占用 {pct} ✨",
+          cleanupNormal: "正常",
+          cleanupFail: "内存清理失败，请稍后重试",
+          simToggle: "模拟测试",
+          simTitle: "在网页版里手动滑块测试过热 / 低电量反应",
+          sysNoteDesktop: "已接入桌面端实时采集真实 CPU / 内存；支持 Battery API 电量联动。",
+          sysNoteBrowser: "网页版读真实 Battery API；桌面壳推送真实 CPU/内存。",
+          sysOverheat: "主机发烧啦！CPU {val}% 🔥",
+          sysLowBat: "电量告急 {val}% ⚡ 求充电...",
+          sysMemHigh: "内存快满啦 {val}% 💾",
+          aiEngineTitle: "本地 AI 引擎",
+          engineOllama: "本机 Ollama",
+          engineBuiltin: "内置离线引擎",
+          ollamaUrl: "Ollama 地址",
+          ollamaModel: "模型名称",
+          hwDetecting: "正在检测显卡与内存...",
+          hwInfo: "硬件：{gpu}{vram} · 内存 {ram}GB · 推荐 {rec}",
+          hwVram: " · 显存 {vram}GB",
+          recommended: "推荐",
+          downloadedStatus: "已下载 ({gb}GB){running}",
+          runningTag: " · 运行中",
+          deleteBtn: "删除",
+          downloadBtn: "下载",
+          downloadingTag: "下载中",
+          cancel: "取消",
+          builtinStop: "释放内置引擎显存",
+          builtinDlStart: "滴滴~ 开始下载离线模型",
+          builtinDlProgress: "下载 {shard}{pct}% · {speed}MB/s",
+          builtinDlShard: "分片 {idx}/{total} · ",
+          builtinDlInlineProgress: "正在下载 {shard}{pct}%（{dl}/{total}MB · {speed}MB/s）",
+          builtinDlDone: "下载完成！现在可以直接发送消息开聊啦~",
+          builtinDlCancelled: "已取消下载",
+          builtinDlError: "下载失败：{err}",
+          builtinNeedDl: "尚未下载离线模型「{name}」{hw}，下载一次后即可永久离线免费对话（国内源 ModelScope）。",
+          builtinNeedDlHw: "（当前内存 {ram}GB{vram}）",
+          builtinNeedDlBtn: "一键下载 {name} ({desc})",
+          builtinPreparing: "⚙️ 正在准备内置离线引擎...",
+          builtinWakeBubble: "滴滴~ 唤醒内置引擎...",
+          builtinStartFail: "内置离线引擎启动失败",
+          builtinBadgePrefix: "内置 ",
+          builtinEngineTooltip: "内置 llama.cpp 离线引擎 / {id}",
+          tavilyLabel: "Tavily Key (可选，增强通用联网)",
+          tavilyPlaceholder: "tvly-... 留空则用免费路由",
+          openAiBtn: "AI 对话",
+          updateTitle: "版本更新",
+          checkUpdate: "检查更新",
+          checkingUpdate: "检查中...",
+          updateStatusDefault: "自动检测 GitHub 最新版（直连失败自动切国内镜像）",
+          updateStatusChecking: "正在连接 GitHub 检查更新...",
+          updateStatusFail: "检查更新失败，请稍后重试",
+          updateStatusError: "检查更新异常，请稍后重试",
+          updateFound: "发现新版本 v{latest}（当前 v{current}）",
+          updateFallbackNotes: "发布标题：{name}",
+          updateNoRelease: "暂未检测到正式 Release，当前为开发版",
+          updateUpToDate: "已是最新版本 v{current}",
+          updateBubble: "发现新版本 v{latest} ✨ 右键「机甲」页下载",
+          downloadNew: "⬇ 下载新版",
+          goDownloadPage: "🌐 前往下载页",
+          releasePage: "发布页",
+          updatePrepDl: "准备下载...",
+          updateProgress: "下载 {pct}% · {dl}{total} · {speed}MB/s{mirror}",
+          updateMirrorTag: " · 镜像",
+          updateDoneBox: "已下载「{name}」，关闭旧版后双击新版即可！",
+          updateDoneStatus: "新版下载完成，已自动定位文件夹",
+          updateDoneBubble: "新版已就绪，打开文件夹双击即可 ✨",
+          updateCancelled: "已取消下载",
+          updateDlFail: "下载失败，可点发布页手动下载",
+          updateDlError: "下载异常，可点发布页手动下载",
+          revealFolder: "📂 打开所在文件夹",
+          clipBtnTitle: "剪贴板快捷问答 ({mod}+Shift+Q)",
+          clipIgnoreTitle: "忽略剪贴板内容",
+          clipEmpty: "剪贴板里暂时没有文本内容，先复制一段文字再按 {mod}+Shift+Q 或点 📋 试试~",
+          clipTruncated: "（已截断前3000字）",
+          clipRefTag: "【剪贴板引用】",
+          clipTranslate: "🌐 翻译",
+          clipExplain: "💡 解释",
+          clipDebug: "🐛 排错",
+          clipSummarize: "📝 总结",
+          webAuto: "🌐 智能",
+          webAutoTitle: "智能联网：仅在需要实时/外部信息时搜索（点击切换：智能 → 强制 → 离线）",
+          webOn: "🌐 强制",
+          webOnTitle: "强制联网：每句都先联网检索（点击切为离线）",
+          webOff: "🌐 离线",
+          webOffTitle: "纯离线思考：全部由本地模型直接作答（点击切为智能）",
+          webDesktopOnly: "提示：免费联网搜索需通过 Electron 桌面壳运行（双击 start-pet.bat 或 NeonBot 便携版），纯网页版受跨域限制会自动使用离线知识回答。",
+          aiClear: "清空",
+          aiClearTitle: "清空对话记录",
+          aiCloseTitle: "收起 (Esc)",
+          aiInputPlaceholder: "问我点什么... (Esc 收起)",
+          aiInputThinking: "AI 正在回复... 可点停止或按 Esc",
+          aiSend: "发送",
+          aiStop: "■ 停止",
+          aiEmptyBuiltin: "双击我或点 AI 开聊 · 内置离线引擎（2 分钟空闲自动释放显存）",
+          aiEmptyOllama: "双击我或点 AI 随时开聊 · 本地 Ollama 直连（2 分钟自动释放显存）",
+          aiSearching: "🌐 正在联网检索...",
+          aiSearchingBubble: "滴滴~ 联网检索中...",
+          aiOrganizingBubble: "滴滴~ 整理结果中...",
+          aiThinkingBubble: "滴滴~ 思考中...",
+          aiReplyDoneBubble: "回复好啦 ✨",
+          aiEmptyReply: "（模型返回了空内容）",
+          aiStoppedInline: "⏹ 已停止生成",
+          aiStoppedEmpty: "（已停止生成）",
+          aiStoppedBubble: "收到，已停止生成",
+          aiSourcesSummary: "🌐 已参考 {count} 条结果（{engine}）",
+          aiSearchMiss: "⚠️ 联网搜索未命中（{err}），已使用离线知识回答",
+          aiSearchNoResult: "无可用结果",
+          aiModelNotFound: "未找到模型「{model}」，请先在终端运行：ollama pull {model}",
+          aiCorsError: "跨域请求被拒绝（HTTP 403）。请设置系统环境变量 OLLAMA_ORIGINS=* 并重启 Ollama。",
+          aiHttpError: "{engine}返回错误（HTTP {status}）：{detail}",
+          aiUnknownErr: "未知错误",
+          aiConnectFail: "连接失败：无法访问 {endpoint}。\n请检查：\n1. Ollama 是否已安装并启动（托盘有图标或运行 ollama serve）\n2. 是否已设置 OLLAMA_ORIGINS=* 并重启 Ollama\n3. 控制面板中的地址是否正确",
+          aiReqFail: "请求失败，请检查本地 Ollama 服务。",
+          aiFailBubble: "连接 Ollama 失败啦",
+          copyBtn: "复制",
+          copiedBtn: "已复制 ✓",
+          greetDesktop: "滴滴~ 右键开面板，双击找我聊天!",
+          greetBrowser: "滴滴~ 我上线啦!"
+        },
+        en: {
+          pageTitle: "Neon Bot - Desktop Pet",
+          hintPill: "Click to pet · Drag & sway · Fast throw for dizzy · Auto-nap after 15s idle",
+          panelTitle: "Control Panel",
+          quickAiTitle: "Open local AI chat (or double-click pet)",
+          quickMuteTitle: "Mute / Unmute SFX",
+          tabActions: "Actions",
+          tabTodo: "TODO",
+          tabReminder: "Remind",
+          tabMecha: "Mecha",
+          statePreview: "State Preview",
+          state_idle: "idle",
+          state_walk: "walk",
+          state_follow: "follow",
+          state_happy: "happy",
+          state_drag: "drag",
+          state_fall: "fall",
+          state_dizzy: "dizzy",
+          state_sleep: "sleep",
+          followMouse: "Follow Mouse",
+          followMouseTitle: "Pet glides quickly toward your cursor X position",
+          dockPosition: "Dock Position",
+          dockTopLeft: "↖ Top Left",
+          dockTopRight: "↗ Top Right",
+          dockBottomLeft: "↙ Bottom Left",
+          dockBottomRight: "↘ Bottom Right",
+          resetBtn: "Reset Position",
+          todoCounter: "Done {done}/{total}",
+          todoClearDone: "Clear Done",
+          todoPlaceholder: "Add a task...",
+          todoAdd: "Add",
+          todoEmpty: "No tasks today — take it easy~",
+          todoDelTitle: "Delete",
+          todoInit1: "Try double-click AI or a fast throw",
+          todoInit2: "Finish a task for heart-eyes",
+          todoDoneBubble: "Task done! Awesome 🎉",
+          reminderLabel: "Health Alerts",
+          reminderTitle: "Rotating water / eye-rest / stretch alerts",
+          reminderInterval: "Interval",
+          min30: "30m",
+          min45: "45m",
+          min60: "60m",
+          reminderCheckin: "Check In ✓",
+          reminderTest: "Test Alert Now",
+          reminderWaiting: "Check in!",
+          reminderActive: "Alert: {label}",
+          reminderNext: "Next: {label}",
+          reminderWater: "Water 💧",
+          reminderWaterMsg: "Hydration time 💧 Drink some water!",
+          reminderEye: "Eye Rest 👀",
+          reminderEyeMsg: "Eye break 👀 Look far away for 20s",
+          reminderStretch: "Stretch 🧘",
+          reminderStretchMsg: "Stand up and stretch a bit~ 🧘",
+          reminderCheckedIn: "Checked in! Keep it up ✨",
+          langLabel: "Language / 语言",
+          themeLabel: "Color Theme",
+          theme_cyan: "Neon Cyan",
+          theme_violet: "Cyber Violet",
+          theme_gold: "Obsidian Gold",
+          theme_pink: "Sakura Pink",
+          sizeLabel: "Pet Size",
+          sizeS: "S",
+          sizeM: "M",
+          sizeL: "L",
+          soundLabel: "Mecha SFX",
+          soundTitle: "Synthesized Web Audio UI chimes",
+          autoLaunchLabel: "Launch at Login",
+          autoLaunchTitle: "Start Neon Bot automatically when you sign in",
+          sysTitle: "System Monitor",
+          sysModeDesktop: "Desktop Live",
+          sysModeSim: "Simulated",
+          sysModeBrowser: "Browser Mode",
+          memShort: "RAM",
+          batShort: "BAT",
+          cleanupBtn: "🧹 Clean RAM",
+          cleaningBtn: "Cleaning...",
+          cleanupDesktopOnly: "RAM cleanup requires the desktop app",
+          cleanupStart: "Beep~ Freeing memory...",
+          cleanupModelTip: " · model unloaded",
+          cleanupFreed: "Freed {freed}MB{pct}{model} ✨",
+          cleanupDone: "Memory trimmed · usage {pct} ✨",
+          cleanupNormal: "OK",
+          cleanupFail: "RAM cleanup failed, try again later",
+          simToggle: "Simulate",
+          simTitle: "Test overheat / low-battery reactions with sliders",
+          sysNoteDesktop: "Live CPU/RAM telemetry from Electron + Battery API.",
+          sysNoteBrowser: "Browser reads Battery API; desktop shell adds real CPU/RAM.",
+          sysOverheat: "Running hot! CPU {val}% 🔥",
+          sysLowBat: "Low battery {val}% ⚡ Plug in!",
+          sysMemHigh: "RAM almost full {val}% 💾",
+          aiEngineTitle: "Local AI Engine",
+          engineOllama: "Local Ollama",
+          engineBuiltin: "Built-in Offline",
+          ollamaUrl: "Ollama URL",
+          ollamaModel: "Model Name",
+          hwDetecting: "Detecting GPU & RAM...",
+          hwInfo: "HW: {gpu}{vram} · RAM {ram}GB · Rec {rec}",
+          hwVram: " · VRAM {vram}GB",
+          recommended: "Rec",
+          downloadedStatus: "Ready ({gb}GB){running}",
+          runningTag: " · Running",
+          deleteBtn: "Delete",
+          downloadBtn: "Download",
+          downloadingTag: "Downloading",
+          cancel: "Cancel",
+          builtinStop: "Unload Built-in VRAM",
+          builtinDlStart: "Beep~ Downloading offline model",
+          builtinDlProgress: "DL {shard}{pct}% · {speed}MB/s",
+          builtinDlShard: "Part {idx}/{total} · ",
+          builtinDlInlineProgress: "Downloading {shard}{pct}% ({dl}/{total}MB · {speed}MB/s)",
+          builtinDlDone: "Download complete! Ready to chat~",
+          builtinDlCancelled: "Download cancelled",
+          builtinDlError: "Download failed: {err}",
+          builtinNeedDl: "Offline model \"{name}\" isn't downloaded yet {hw}. Download once for free offline chat (via ModelScope).",
+          builtinNeedDlHw: "(RAM {ram}GB{vram})",
+          builtinNeedDlBtn: "Download {name} ({desc})",
+          builtinPreparing: "⚙️ Starting built-in offline engine...",
+          builtinWakeBubble: "Beep~ Waking offline engine...",
+          builtinStartFail: "Built-in engine failed to start",
+          builtinBadgePrefix: "Local ",
+          builtinEngineTooltip: "Built-in llama.cpp engine / {id}",
+          tavilyLabel: "Tavily Key (optional, better web search)",
+          tavilyPlaceholder: "tvly-... leave blank for free routing",
+          openAiBtn: "AI Chat",
+          updateTitle: "Updates",
+          checkUpdate: "Check Updates",
+          checkingUpdate: "Checking...",
+          updateStatusDefault: "Checks GitHub Releases (auto mirror fallback)",
+          updateStatusChecking: "Checking GitHub for updates...",
+          updateStatusFail: "Update check failed, try again later",
+          updateStatusError: "Update check error, try again later",
+          updateFound: "New version v{latest} available (current v{current})",
+          updateFallbackNotes: "Release: {name}",
+          updateNoRelease: "No public release found yet",
+          updateUpToDate: "Up to date (v{current})",
+          updateBubble: "Update v{latest} available ✨ Open Mecha tab",
+          downloadNew: "⬇ Download",
+          goDownloadPage: "🌐 Releases",
+          releasePage: "Notes",
+          updatePrepDl: "Preparing...",
+          updateProgress: "DL {pct}% · {dl}{total} · {speed}MB/s{mirror}",
+          updateMirrorTag: " · Mirror",
+          updateDoneBox: "Saved \"{name}\". Quit old app & launch the new one!",
+          updateDoneStatus: "Downloaded! File highlighted in folder",
+          updateDoneBubble: "Update ready — open folder to launch ✨",
+          updateCancelled: "Download cancelled",
+          updateDlFail: "Download failed. Try the Releases page.",
+          updateDlError: "Download error. Try the Releases page.",
+          revealFolder: "📂 Open Folder",
+          clipBtnTitle: "Clipboard Quick Ask ({mod}+Shift+Q)",
+          clipIgnoreTitle: "Dismiss clipboard snippet",
+          clipEmpty: "Clipboard is empty. Copy text first, then press {mod}+Shift+Q or click 📋.",
+          clipTruncated: " (first 3000 chars)",
+          clipRefTag: "[Clipboard Reference]",
+          clipTranslate: "🌐 Translate",
+          clipExplain: "💡 Explain",
+          clipDebug: "🐛 Debug",
+          clipSummarize: "📝 Summarize",
+          webAuto: "🌐 Smart",
+          webAutoTitle: "Smart search: searches only for live/external info (click: Smart → Force → Offline)",
+          webOn: "🌐 Force",
+          webOnTitle: "Force search on every message (click for Offline)",
+          webOff: "🌐 Offline",
+          webOffTitle: "Offline only: local model answers directly (click for Smart)",
+          webDesktopOnly: "Note: Free web search requires the Electron desktop app. Standalone browser mode answers offline due to CORS.",
+          aiClear: "Clear",
+          aiClearTitle: "Clear conversation",
+          aiCloseTitle: "Close (Esc)",
+          aiInputPlaceholder: "Ask me anything... (Esc to close)",
+          aiInputThinking: "Thinking... Click Stop or press Esc",
+          aiSend: "Send",
+          aiStop: "■ Stop",
+          aiEmptyBuiltin: "Double-click me or press AI · Built-in engine (auto-unloads after 2m idle)",
+          aiEmptyOllama: "Double-click me or press AI · Local Ollama (auto-unloads after 2m idle)",
+          aiSearching: "🌐 Searching the web...",
+          aiSearchingBubble: "Beep~ Searching web...",
+          aiOrganizingBubble: "Beep~ Reading results...",
+          aiThinkingBubble: "Beep~ Thinking...",
+          aiReplyDoneBubble: "All done ✨",
+          aiEmptyReply: "(Model returned empty response)",
+          aiStoppedInline: "⏹ Generation stopped",
+          aiStoppedEmpty: "(Generation stopped)",
+          aiStoppedBubble: "Got it, stopped!",
+          aiSourcesSummary: "🌐 Referenced {count} results ({engine})",
+          aiSearchMiss: "⚠️ Web search missed ({err}); answered offline",
+          aiSearchNoResult: "No results",
+          aiModelNotFound: "Model \"{model}\" not found. Run: ollama pull {model}",
+          aiCorsError: "CORS blocked (HTTP 403). Set OLLAMA_ORIGINS=* and restart Ollama.",
+          aiHttpError: "{engine} error (HTTP {status}): {detail}",
+          aiUnknownErr: "Unknown error",
+          aiConnectFail: "Connection failed: cannot reach {endpoint}.\nCheck:\n1. Ollama is installed and running (tray icon or ollama serve)\n2. OLLAMA_ORIGINS=* is set and Ollama restarted\n3. URL in the Mecha tab is correct",
+          aiReqFail: "Request failed. Check your local Ollama service.",
+          aiFailBubble: "Failed to reach Ollama",
+          copyBtn: "Copy",
+          copiedBtn: "Copied ✓",
+          greetDesktop: "Beep~ Right-click for panel, double-click for AI!",
+          greetBrowser: "Beep~ Online!"
+        }
+      };
+
+      const BUBBLE_POOLS = {
+        zh: {
+          idle: ["滴滴~", "电量 100%", "今天也要开心", "扫描桌面中...", "(*^▽^*)", "✨", "⚡", "呼噜噜~"],
+          happy: ["摸摸头~", "开心!", "好耶 ✨", "♥", "滴~ 喜欢!", "(≧▽≦)"],
+          dizzy: ["好晕...", "转圈圈 @~@", "谁甩我!", "CPU 过热..."],
+          sleep: ["zzZ...", "待机充能...", "晚安..."],
+          wake: ["醒啦！", "早安？", "咦！被发现了"],
+          bonk: ["咚!", "哇啊!", "减速带在哪!"]
+        },
+        en: {
+          idle: ["Beep~", "Battery 100%", "Have a great day!", "Scanning desktop...", "(*^▽^*)", "✨", "⚡", "Purring~"],
+          happy: ["Pat pat~", "Happy!", "Yay! ✨", "♥", "Beep~ Love it!", "(≧▽≦)"],
+          dizzy: ["So dizzy...", "Spinning @~@", "Whoa who threw me!", "CPU overheating..."],
+          sleep: ["zzZ...", "Recharging...", "Good night..."],
+          wake: ["I'm awake!", "Morning?", "Ooh! Caught me!"],
+          bonk: ["Bonk!", "Whoa!", "Watch the wall!"]
+        }
+      };
+
+      function detectInitialLang() {
+        try {
+          const saved = localStorage.getItem("neon_pet_lang");
+          if (saved === "zh" || saved === "en") return saved;
+        } catch (_) {}
+        const nav = (typeof navigator !== "undefined" && navigator.language) || "en";
+        return /^zh/i.test(nav) ? "zh" : "en";
+      }
+
+      let currentLang = detectInitialLang();
+
+      function t(key, vars = null) {
+        const dict = I18N[currentLang] || I18N.zh;
+        let s = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : (I18N.zh[key] || key);
+        if (vars && typeof vars === "object") {
+          for (const [k, v] of Object.entries(vars)) {
+            s = s.split(`{${k}}`).join(String(v));
+          }
+        }
+        return s;
+      }
 
       /* ======================================================================
        * 1. CONFIG — 物理、尺寸与状态机参数集中管理，便于后续调优与迁移
@@ -1660,36 +2123,18 @@
         SLEEP_TIMEOUT_MS: 15000,     // 连续无交互进入打盹的时长 (15s)
         HAPPY_DURATION: 1.45,        // happy 状态时长 (s)
         DIZZY_DURATION: 3.1,         // dizzy 状态时长 (s)
-        DRAG_PREVIEW_DURATION: 2.2,  // 控制面板预览 drag 状态的持续时长 (s)
-
-        BUBBLE_POOL: {
-          idle: [
-            "滴滴~",
-            "电量 100%",
-            "今天也要开心",
-            "扫描桌面中...",
-            "(*^▽^*)",
-            "✨",
-            "⚡",
-            "呼噜噜~"
-          ],
-          happy: ["摸摸头~", "开心!", "好耶 ✨", "♥", "滴~ 喜欢!", "(≧▽≦)"],
-          dizzy: ["好晕...", "转圈圈 @~@", "谁甩我!", "CPU 过热..."],
-          sleep: ["zzZ...", "待机充能...", "晚安..."],
-          wake: ["醒啦！", "早安？", "咦！被发现了"],
-          bonk: ["咚!", "哇啊!", "减速带在哪!"]
-        }
+        DRAG_PREVIEW_DURATION: 2.2   // 控制面板预览 drag 状态的持续时长 (s)
       };
 
       const STATE_LABELS = {
-        idle: "待机 idle",
-        walk: "闲逛 walk",
-        follow: "追随 follow",
-        happy: "开心 happy",
-        drag: "拎起 drag",
-        fall: "掉落 fall",
-        dizzy: "眩晕 dizzy",
-        sleep: "打盹 sleep"
+        get idle() { return t("state_idle"); },
+        get walk() { return t("state_walk"); },
+        get follow() { return t("state_follow"); },
+        get happy() { return t("state_happy"); },
+        get drag() { return t("state_drag"); },
+        get fall() { return t("state_fall"); },
+        get dizzy() { return t("state_dizzy"); },
+        get sleep() { return t("state_sleep"); }
       };
 
       /* ======================================================================
@@ -2118,8 +2563,8 @@
             }
           } catch (_) {}
           return [
-            { id: "init-1", text: "试试双击摸头和高速甩飞", done: false },
-            { id: "init-2", text: "完成一条待办领机器人比心", done: false }
+            { id: "init-1", text: t("todoInit1"), done: false },
+            { id: "init-2", text: t("todoInit2"), done: false }
           ];
         }
 
@@ -2166,9 +2611,9 @@
       }
 
       const REMINDER_ITEMS = [
-        { label: "喝水 💧", message: "该喝水啦 💧 补充能量！" },
-        { label: "护眼 👀", message: "护眼时间 👀 远眺 20 秒吧" },
-        { label: "起身活动 🧘", message: "久坐提醒 🧘 起来伸个懒腰~" }
+        { labelKey: "reminderWater", msgKey: "reminderWaterMsg" },
+        { labelKey: "reminderEye", msgKey: "reminderEyeMsg" },
+        { labelKey: "reminderStretch", msgKey: "reminderStretchMsg" }
       ];
 
       class ReminderManager {
@@ -2227,11 +2672,11 @@
         }
 
         get nextLabel() {
-          return REMINDER_ITEMS[this.nextIndex % REMINDER_ITEMS.length].label;
+          return t(REMINDER_ITEMS[this.nextIndex % REMINDER_ITEMS.length].labelKey);
         }
 
         formatCountdown() {
-          if (this.active) return "等待打卡";
+          if (this.active) return t("reminderWaiting");
           const total = Math.max(0, Math.ceil(this.remainingSec));
           const m = Math.floor(total / 60);
           const s = total % 60;
@@ -2244,7 +2689,7 @@
           this.remainingSec = 0;
           this.fsm.recordInteraction();
           this.fsm.transition("happy", { force: true, silent: true });
-          this.effects.say(item.message, 4.8);
+          this.effects.say(t(item.msgKey), 4.8);
           if (this.sound) this.sound.playReminder();
           if (this.onChange) this.onChange();
         }
@@ -2257,7 +2702,7 @@
           this.fsm.recordInteraction();
           this.fsm.transition("happy", { force: true, silent: true });
           this.effects.spawnHearts(this.fsm.physics.x, this.fsm.physics.y, 5);
-          this.effects.say("打卡成功！继续加油 ✨", 2.4);
+          this.effects.say(t("reminderCheckedIn"), 2.4);
           if (this.sound) this.sound.playHappy();
           if (this.onChange) this.onChange();
           return true;
@@ -2410,13 +2855,13 @@
           this.alertBubbleTimer -= dt;
           if (this.alertBubbleTimer <= 0 && !effects.bubble) {
             if (this.alertLevel === "overheat") {
-              effects.say(`主机发烧啦！CPU ${this.cpu}% 🔥`, 2.8);
+              effects.say(t("sysOverheat", { val: this.cpu }), 2.8);
               this.alertBubbleTimer = 7.0;
             } else if (this.alertLevel === "lowBattery") {
-              effects.say(`电量告急 ${this.battery}% ⚡ 求充电...`, 2.8);
+              effects.say(t("sysLowBat", { val: this.battery }), 2.8);
               this.alertBubbleTimer = 9.0;
             } else if (this.alertLevel === "memHigh") {
-              effects.say(`内存快满啦 ${this.mem}% 💾`, 2.8);
+              effects.say(t("sysMemHigh", { val: this.mem }), 2.8);
               this.alertBubbleTimer = 9.0;
             }
           }
@@ -2461,7 +2906,8 @@
         }
 
         sayRandom(category, duration = 2.4) {
-          const list = CONFIG.BUBBLE_POOL[category];
+          const pool = BUBBLE_POOLS[currentLang] || BUBBLE_POOLS.zh;
+          const list = pool[category];
           if (!list || list.length === 0) return;
           const text = list[Math.floor(Math.random() * list.length)];
           this.say(text, duration);
@@ -4281,6 +4727,7 @@
           this.reminderCheckinBtn = document.getElementById("reminder-checkin-btn");
           this.reminderTestBtn = document.getElementById("reminder-test-btn");
 
+          this.langBtns = Array.from(document.querySelectorAll("#lang-switch .seg-btn"));
           // 机甲 / 换肤 / 音效 / 开机自启 / 系统监控
           this.themeChipsEl = document.getElementById("theme-chips");
           this.soundToggleEl = document.getElementById("sound-toggle");
@@ -4329,9 +4776,26 @@
 
           this.buildThemeChips();
           this.bindEvents();
+          this.syncLangUI();
           this.syncState(fsm.state);
           this.syncSoundUI();
           this.syncDockUI(this.physics.dockPosition);
+          this.renderTodos();
+          this.syncReminderUI();
+          this.syncSystemUI();
+          this.syncAIEngineUI();
+        }
+
+        syncLangUI() {
+          this.langBtns.forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.lang === currentLang);
+          });
+        }
+
+        refreshI18n() {
+          this.syncLangUI();
+          this.buildThemeChips();
+          this.syncState(this.fsm.state);
           this.renderTodos();
           this.syncReminderUI();
           this.syncSystemUI();
@@ -4363,12 +4827,20 @@
           this.builtinConfigWrap.classList.toggle("hidden", !isBuiltin);
 
           const status = this.aiChat.builtinStatus;
-          if (!status) return;
+          if (!status) {
+            this.builtinHwInfoEl.textContent = t("hwDetecting");
+            return;
+          }
           const hw = status.hardware;
           if (hw) {
-            const vramTxt = hw.vramGB > 0 ? ` · 显存 ${hw.vramGB}GB` : "";
+            const vramTxt = hw.vramGB > 0 ? t("hwVram", { vram: hw.vramGB }) : "";
             const recModel = (status.models || []).find((m) => m.id === hw.recommendedModelId);
-            this.builtinHwInfoEl.textContent = `硬件：${hw.gpuName}${vramTxt} · 内存 ${hw.ramGB}GB · 推荐 ${recModel ? recModel.name : hw.recommendedModelId}`;
+            this.builtinHwInfoEl.textContent = t("hwInfo", {
+              gpu: hw.gpuName,
+              vram: vramTxt,
+              ram: hw.ramGB,
+              rec: recModel ? recModel.name : hw.recommendedModelId
+            });
           }
 
           this.builtinModelListEl.innerHTML = "";
@@ -4388,12 +4860,15 @@
             if (m.recommended) {
               const rec = document.createElement("span");
               rec.className = "builtin-tag";
-              rec.textContent = "推荐";
+              rec.textContent = t("recommended");
               title.appendChild(rec);
             }
             const desc = document.createElement("span");
             desc.textContent = m.downloaded
-              ? `已下载 (${Math.round(m.diskMB / 102.4) / 10}GB)${status.runningModelId === m.id ? " · 运行中" : ""}`
+              ? t("downloadedStatus", {
+                  gb: Math.round(m.diskMB / 102.4) / 10,
+                  running: status.runningModelId === m.id ? t("runningTag") : ""
+                })
               : m.desc;
             meta.appendChild(title);
             meta.appendChild(desc);
@@ -4404,7 +4879,7 @@
               const delBtn = document.createElement("button");
               delBtn.type = "button";
               delBtn.className = "mini-chip-btn danger";
-              delBtn.textContent = "删除";
+              delBtn.textContent = t("deleteBtn");
               delBtn.addEventListener("click", async (e) => {
                 e.stopPropagation();
                 await this.aiChat.deleteBuiltinModel(m.id);
@@ -4414,7 +4889,7 @@
               const dlBtn = document.createElement("button");
               dlBtn.type = "button";
               dlBtn.className = "mini-chip-btn";
-              dlBtn.textContent = status.downloadingModelId === m.id ? "下载中" : "下载";
+              dlBtn.textContent = status.downloadingModelId === m.id ? t("downloadingTag") : t("downloadBtn");
               dlBtn.disabled = Boolean(status.downloadingModelId);
               dlBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
@@ -4441,19 +4916,23 @@
           this.builtinProgressWrap.classList.remove("hidden");
           this.builtinBarFill.style.width = `${p.percent || 0}%`;
           const shardTxt = p.shardCount > 1 ? `(${p.shardIndex}/${p.shardCount}) ` : "";
-          this.builtinProgressText.textContent = `下载 ${shardTxt}${p.percent || 0}% · ${p.speedMBs || 0}MB/s`;
+          this.builtinProgressText.textContent = t("builtinDlProgress", {
+            shard: shardTxt,
+            pct: p.percent || 0,
+            speed: p.speedMBs || 0
+          });
         }
 
         buildThemeChips() {
           this.themeChipsEl.innerHTML = "";
-          Object.values(THEMES).forEach((t) => {
+          Object.values(THEMES).forEach((th) => {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "theme-chip";
-            btn.dataset.theme = t.id;
-            btn.innerHTML = `<span class="chip-dot" style="background:${t.main};box-shadow:0 0 6px ${t.uiGlow};"></span><span>${t.name}</span>`;
+            btn.dataset.theme = th.id;
+            btn.innerHTML = `<span class="chip-dot" style="background:${th.main};box-shadow:0 0 6px ${th.uiGlow};"></span><span>${t("theme_" + th.id)}</span>`;
             btn.addEventListener("click", () => {
-              this.themeManager.setTheme(t.id);
+              this.themeManager.setTheme(th.id);
               this.syncThemeUI();
               this.sound.playClick();
             });
@@ -4478,13 +4957,13 @@
         renderTodos() {
           const items = this.todoManager.items;
           const doneCount = items.filter((i) => i.done).length;
-          this.todoCounterEl.textContent = `已完成 ${doneCount}/${items.length}`;
+          this.todoCounterEl.textContent = t("todoCounter", { done: doneCount, total: items.length });
           this.todoListEl.innerHTML = "";
 
           if (items.length === 0) {
             const empty = document.createElement("div");
             empty.className = "todo-empty";
-            empty.textContent = "今天没有待办，轻松一下~";
+            empty.textContent = t("todoEmpty");
             this.todoListEl.appendChild(empty);
             return;
           }
@@ -4506,7 +4985,7 @@
             del.type = "button";
             del.className = "todo-del";
             del.textContent = "×";
-            del.title = "删除";
+            del.title = t("todoDelTitle");
             del.addEventListener("click", () => this.todoManager.remove(item.id));
 
             row.appendChild(cb);
@@ -4522,15 +5001,19 @@
             btn.classList.toggle("active", Number(btn.dataset.min) === this.reminderManager.intervalMin);
           });
           this.reminderNextLabelEl.textContent = this.reminderManager.active
-            ? `提醒中：${this.reminderManager.nextLabel}`
-            : `下一项：${this.reminderManager.nextLabel}`;
+            ? t("reminderActive", { label: this.reminderManager.nextLabel })
+            : t("reminderNext", { label: this.reminderManager.nextLabel });
           this.reminderCountdownEl.textContent = this.reminderManager.formatCountdown();
           this.reminderCheckinBtn.classList.toggle("hidden", !this.reminderManager.active);
         }
 
         syncSystemUI() {
           const s = this.systemMonitor;
-          this.sysModeTagEl.textContent = s.externalMode ? "桌面端实时" : s.simulated ? "模拟测试中" : "浏览器模式";
+          this.sysModeTagEl.textContent = s.externalMode
+            ? t("sysModeDesktop")
+            : s.simulated
+              ? t("sysModeSim")
+              : t("sysModeBrowser");
           this.sysSimToggleEl.checked = s.simulated;
           this.sysSimSlidersEl.classList.toggle("hidden", !s.simulated);
 
@@ -4806,8 +5289,9 @@
           }
           const lang = escapeHtml((match[1] || "").trim()) || "code";
           const code = match[2].replace(/\n$/, "");
+          const copyLabel = typeof t === "function" ? t("copyBtn") : "复制";
           parts.push(
-            `<div class="ai-code-block"><div class="ai-code-head"><span class="ai-code-lang">${lang}</span><button type="button" class="ai-copy-btn">复制</button></div><pre><code>${escapeHtml(code)}</code></pre></div>`
+            `<div class="ai-code-block"><div class="ai-code-head"><span class="ai-code-lang">${lang}</span><button type="button" class="ai-copy-btn">${copyLabel}</button></div><pre><code>${escapeHtml(code)}</code></pre></div>`
           );
           lastIdx = fenceRe.lastIndex;
           if (match[0].length === 0) break;
@@ -4821,14 +5305,24 @@
       /* ======================================================================
        * 7.5 AIChatManager — 本地 Ollama / 内置离线引擎流式对话快捷浮窗
        * ====================================================================== */
-      const AI_SYSTEM_PROMPT =
-        "你是桌面上悬浮的迷你赛博霓虹小机器人助手。回答简洁实用、直奔重点，偶尔带一点可爱轻快的机甲口吻（如“滴滴~”“收到！”），不要啰嗦，默认用中文回复。";
+      const AI_SYSTEM_PROMPTS = {
+        zh: "你是桌面上悬浮的迷你赛博霓虹小机器人助手。回答简洁实用、直奔重点，偶尔带一点可爱轻快的机甲口吻（如“滴滴~”“收到！”），不要啰嗦，默认用中文回复。",
+        en: "You are a tiny floating cyber neon robot assistant on the user's desktop. Be concise, practical, and direct, with an occasional cheerful mecha touch (like 'Beep~' or 'Roger!'). Reply in English by default."
+      };
 
       const CLIP_ACTION_PROMPTS = {
-        translate: (txt) => `请把下面内容自然准确地翻译成中文（如果原本是中文则译成地道英文）：\n\n${txt}`,
-        explain: (txt) => `请用通俗简洁的中文解释下面这段内容的核心含义：\n\n${txt}`,
-        debug: (txt) => `请分析下面这段报错或代码的问题原因，并给出最简修复建议：\n\n${txt}`,
-        summarize: (txt) => `请用 3 条以内要点总结下面内容：\n\n${txt}`
+        zh: {
+          translate: (txt) => `请把下面内容自然准确地翻译成中文（如果原本是中文则译成地道英文）：\n\n${txt}`,
+          explain: (txt) => `请用通俗简洁的中文解释下面这段内容的核心含义：\n\n${txt}`,
+          debug: (txt) => `请分析下面这段报错或代码的问题原因，并给出最简修复建议：\n\n${txt}`,
+          summarize: (txt) => `请用 3 条以内要点总结下面内容：\n\n${txt}`
+        },
+        en: {
+          translate: (txt) => `Translate the following naturally (into English, or into Chinese if it is already English):\n\n${txt}`,
+          explain: (txt) => `Explain the core meaning of the following clearly and concisely:\n\n${txt}`,
+          debug: (txt) => `Diagnose the issue in this error or code snippet and give the minimal fix:\n\n${txt}`,
+          summarize: (txt) => `Summarize the following in up to 3 bullet points:\n\n${txt}`
+        }
       };
 
       class AIChatManager {
@@ -4890,16 +5384,22 @@
               if (this.onProgress) this.onProgress(p);
               if (this.inlineProgressEl) {
                 if (p.state === "downloading") {
-                  const shardTxt = p.shardCount > 1 ? `分片 ${p.shardIndex}/${p.shardCount} · ` : "";
-                  this.inlineProgressEl.textContent = `正在下载 ${shardTxt}${p.percent || 0}%（${p.downloadedMB || 0}/${p.totalMB || 0}MB · ${p.speedMBs || 0}MB/s）`;
+                  const shardTxt = p.shardCount > 1 ? t("builtinDlShard", { idx: p.shardIndex, total: p.shardCount }) : "";
+                  this.inlineProgressEl.textContent = t("builtinDlInlineProgress", {
+                    shard: shardTxt,
+                    pct: p.percent || 0,
+                    dl: p.downloadedMB || 0,
+                    total: p.totalMB || 0,
+                    speed: p.speedMBs || 0
+                  });
                 } else if (p.state === "done") {
-                  this.inlineProgressEl.textContent = "下载完成！现在可以直接发送消息开聊啦~";
+                  this.inlineProgressEl.textContent = t("builtinDlDone");
                   this.inlineProgressEl = null;
                 } else if (p.state === "cancelled") {
-                  this.inlineProgressEl.textContent = "已取消下载";
+                  this.inlineProgressEl.textContent = t("builtinDlCancelled");
                   this.inlineProgressEl = null;
                 } else if (p.state === "error") {
-                  this.inlineProgressEl.textContent = `下载失败：${p.error || "未知错误"}`;
+                  this.inlineProgressEl.textContent = t("builtinDlError", { err: p.error || t("aiUnknownErr") });
                   this.inlineProgressEl = null;
                 }
               }
@@ -4966,7 +5466,7 @@
         async startBuiltinDownload(modelId) {
           if (!this.desktopBridge || typeof this.desktopBridge.downloadBuiltinModel !== "function") return;
           const target = modelId || this.builtinModelId;
-          this.effects.say("滴滴~ 开始下载离线模型", 2.4);
+          this.effects.say(t("builtinDlStart"), 2.4);
           this.desktopBridge.downloadBuiltinModel(target).then(() => {
             this.refreshBuiltinStatus();
           });
@@ -5007,7 +5507,7 @@
           } catch (_) {}
           this.syncWebBtn();
           if (valid !== "off" && !this.desktopBridge) {
-            this.appendMessage("info", "提示：免费联网搜索需通过 Electron 桌面壳运行（双击 start-pet.bat 或 NeonBot 便携版），纯网页版受跨域限制会自动使用离线知识回答。");
+            this.appendMessage("info", t("webDesktopOnly"));
           }
         }
 
@@ -5023,16 +5523,29 @@
           this.webBtn.classList.remove("auto", "active");
           if (this.webSearchMode === "auto") {
             this.webBtn.classList.add("auto");
-            this.webBtn.textContent = "🌐 智能";
-            this.webBtn.title = "智能联网：仅在需要实时/外部信息时搜索（点击切换：智能 → 强制 → 离线）";
+            this.webBtn.textContent = t("webAuto");
+            this.webBtn.title = t("webAutoTitle");
           } else if (this.webSearchMode === "on") {
             this.webBtn.classList.add("active");
-            this.webBtn.textContent = "🌐 强制";
-            this.webBtn.title = "强制联网：每句都先联网检索（点击切为离线）";
+            this.webBtn.textContent = t("webOn");
+            this.webBtn.title = t("webOnTitle");
           } else {
-            this.webBtn.textContent = "🌐 离线";
-            this.webBtn.title = "纯离线思考：全部由本地模型直接作答（点击切为智能）";
+            this.webBtn.textContent = t("webOff");
+            this.webBtn.title = t("webOffTitle");
           }
+        }
+
+        refreshI18n() {
+          this.syncBadge();
+          this.syncWebBtn();
+          if (this.messagesEl.querySelector(".empty-tip")) {
+            this.renderEmptyTip();
+          }
+          if (this.clipBtn) {
+            const modKey = this.desktopBridge && this.desktopBridge.platform === "darwin" ? "Option" : "Alt";
+            this.clipBtn.title = t("clipBtnTitle", { mod: modKey });
+          }
+          this.inputEl.placeholder = this.isThinking ? t("aiInputThinking") : t("aiInputPlaceholder");
         }
 
         shouldTriggerWebSearch(text) {
@@ -5040,16 +5553,19 @@
           if (this.webSearchMode === "on") return true;
           const s = String(text || "").trim();
           if (!s) return false;
-          // 1) 含显式 URL
+          // 1) Explicit URL
           if (/https?:\/\/[^\s"'<>]+/i.test(s)) return true;
-          // 2) 明显的纯文本处理指令（翻译/润色/改写），直接交给本地模型思考
+          // 2) Pure text transformation tasks -> stay local
           if (/(翻译|润色|改写|缩写|扩写|总结这段|解释这段)/.test(s)) return false;
-          // 3) GitHub / 仓库 查询
+          if (/\b(translate|polish|rewrite|rephrase|shorten|expand|summarize this|explain this)\b/i.test(s)) return false;
+          // 3) GitHub / repository queries
           if (/github|仓库|\brepo(s|sitory|sitories)?\b/i.test(s)) return true;
-          // 4) 明确要求搜索/查询
+          // 4) Explicit search verbs
           if (/(帮我查|查一下|搜一下|搜索一下|上网查|联网查|查查|百度|谷歌|必应|维基)/.test(s)) return true;
-          // 5) 时效性 / 外部实时信息关键词
+          if (/\b(search (the web|online|for)|look up|google|bing|wikipedia)\b/i.test(s)) return true;
+          // 5) Time-sensitive / live information keywords
           if (/(今天|昨天|明天|近期|最近|最新|实时|热搜|新闻|天气|气温|股价|汇率|比分|赛程|发布会|新版本|多少钱|价格|官网|2025|2026|2027)/.test(s)) return true;
+          if (/\b(today|yesterday|tomorrow|latest|recent|live|trending|news|weather|stock price|exchange rate|score|schedule|release date|new version|how much|price|official site|2025|2026|2027)\b/i.test(s)) return true;
           return false;
         }
 
@@ -5094,9 +5610,9 @@
 
         syncBadge() {
           if (this.engine === "builtin" && this.desktopBridge) {
-            const label = this.builtinModelId.replace("qwen2.5-", "内置 ");
+            const label = this.builtinModelId.replace("qwen2.5-", t("builtinBadgePrefix"));
             this.modelBadgeEl.textContent = label;
-            this.modelBadgeEl.title = `内置 llama.cpp 离线引擎 / ${this.builtinModelId}`;
+            this.modelBadgeEl.title = t("builtinEngineTooltip", { id: this.builtinModelId });
           } else {
             this.modelBadgeEl.textContent = this.model;
             this.modelBadgeEl.title = `${this.baseUrl} / ${this.model}`;
@@ -5107,10 +5623,7 @@
           this.messagesEl.innerHTML = "";
           const tip = document.createElement("div");
           tip.className = "ai-msg empty-tip";
-          tip.textContent =
-            this.engine === "builtin"
-              ? "双击我或点 AI 开聊 · 内置离线引擎（2 分钟空闲自动释放显存）"
-              : "双击我或点 AI 随时开聊 · 本地 Ollama 直连（2 分钟自动释放显存）";
+          tip.textContent = this.engine === "builtin" ? t("aiEmptyBuiltin") : t("aiEmptyOllama");
           this.messagesEl.appendChild(tip);
         }
 
@@ -5186,14 +5699,14 @@
           if (!trimmed) {
             const modKey = this.desktopBridge && this.desktopBridge.platform === "darwin" ? "Option" : "Alt";
             this.clearClipBar();
-            this.appendMessage("info", `剪贴板里暂时没有文本内容，先复制一段文字再按 ${modKey}+Shift+Q 或点 📋 试试~`);
+            this.appendMessage("info", t("clipEmpty", { mod: modKey }));
             return;
           }
           const truncated = trimmed.length > 3000;
           this.pendingClipText = truncated ? trimmed.slice(0, 3000) : trimmed;
           const preview = this.pendingClipText.replace(/\s+/g, " ").slice(0, 72);
           if (this.clipPreviewEl) {
-            this.clipPreviewEl.textContent = `📋 ${preview}${this.pendingClipText.length > 72 ? "..." : ""}${truncated ? "（已截断前3000字）" : ""}`;
+            this.clipPreviewEl.textContent = `📋 ${preview}${this.pendingClipText.length > 72 ? "..." : ""}${truncated ? t("clipTruncated") : ""}`;
           }
           if (this.clipBarEl) this.clipBarEl.classList.remove("hidden");
         }
@@ -5258,9 +5771,7 @@
           this.isThinking = Boolean(flag);
           this.sendBtn.classList.toggle("hidden", this.isThinking);
           if (this.stopBtn) this.stopBtn.classList.toggle("hidden", !this.isThinking);
-          this.inputEl.placeholder = this.isThinking
-            ? "AI 正在回复... 可点停止或按 Esc"
-            : "问我点什么... (Esc 收起)";
+          this.inputEl.placeholder = this.isThinking ? t("aiInputThinking") : t("aiInputPlaceholder");
         }
 
         containsPoint(clientX, clientY) {
@@ -5303,8 +5814,8 @@
           try {
             // 若使用内置离线引擎，先按需确保模型已下载并拉起 llama-server
             if (useBuiltin) {
-              assistantEl.textContent = "⚙️ 正在准备内置离线引擎...";
-              this.effects.say("滴滴~ 唤醒内置引擎...", 8.0);
+              assistantEl.textContent = t("builtinPreparing");
+              this.effects.say(t("builtinWakeBubble"), 8.0);
               const readyRes = await this.desktopBridge.ensureBuiltinReady(this.builtinModelId);
               if (controller.signal.aborted) {
                 throw Object.assign(new Error("aborted"), { name: "AbortError" });
@@ -5321,18 +5832,21 @@
                 const info = document.createElement("div");
                 const mInfo = (this.builtinStatus && this.builtinStatus.models || []).find((m) => m.id === this.builtinModelId);
                 const hwTxt = this.builtinStatus && this.builtinStatus.hardware
-                  ? `（当前内存 ${this.builtinStatus.hardware.ramGB}GB${this.builtinStatus.hardware.vramGB ? ` / 显存 ${this.builtinStatus.hardware.vramGB}GB` : ""}）`
+                  ? t("builtinNeedDlHw", {
+                      ram: this.builtinStatus.hardware.ramGB,
+                      vram: this.builtinStatus.hardware.vramGB ? ` / VRAM ${this.builtinStatus.hardware.vramGB}GB` : ""
+                    })
                   : "";
-                info.textContent = `尚未下载离线模型「${mInfo ? mInfo.name : this.builtinModelId}」${hwTxt}，下载一次后即可永久离线免费对话（国内源 ModelScope）。`;
+                info.textContent = t("builtinNeedDl", { name: mInfo ? mInfo.name : this.builtinModelId, hw: hwTxt });
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = "inline-dl-btn";
-                btn.textContent = `一键下载 ${mInfo ? mInfo.name : this.builtinModelId} (${mInfo ? mInfo.desc : ""})`;
+                btn.textContent = t("builtinNeedDlBtn", { name: mInfo ? mInfo.name : this.builtinModelId, desc: mInfo ? mInfo.desc : "" });
                 const prog = document.createElement("div");
                 prog.style.fontSize = "10.5px";
                 btn.addEventListener("click", () => {
                   btn.disabled = true;
-                  btn.textContent = "正在下载...";
+                  btn.textContent = t("downloadingTag") + "...";
                   this.inlineProgressEl = prog;
                   this.startBuiltinDownload(this.builtinModelId);
                 });
@@ -5343,7 +5857,7 @@
                 return;
               }
               if (!readyRes || !readyRes.ok) {
-                throw new Error((readyRes && readyRes.error) || "内置离线引擎启动失败");
+                throw new Error((readyRes && readyRes.error) || t("builtinStartFail"));
               }
               endpoint = `${readyRes.endpoint}/v1/chat/completions`;
               this.refreshBuiltinStatus();
@@ -5351,36 +5865,36 @@
 
             // 仅保留单个 system message（兼容 Qwen2.5 模板），联网结果直接注入当前 user 消息
             const requestMessages = [
-              { role: "system", content: AI_SYSTEM_PROMPT },
+              { role: "system", content: AI_SYSTEM_PROMPTS[currentLang] || AI_SYSTEM_PROMPTS.zh },
               ...this.history.slice(0, -1)
             ];
             let userContentForModel = text;
 
             if (this.shouldTriggerWebSearch(text) && this.desktopBridge && typeof this.desktopBridge.webSearch === "function") {
-              assistantEl.textContent = "🌐 正在联网检索...";
-              this.effects.say("滴滴~ 联网检索中...", 8.0);
+              assistantEl.textContent = t("aiSearching");
+              this.effects.say(t("aiSearchingBubble"), 8.0);
               const searchRes = await this.desktopBridge.webSearch(text, { tavilyKey: this.tavilyKey });
               if (controller.signal.aborted) {
                 throw Object.assign(new Error("aborted"), { name: "AbortError" });
               }
               if (searchRes && searchRes.ok && Array.isArray(searchRes.results) && searchRes.results.length > 0) {
-                const today = new Date().toLocaleDateString("zh-CN");
+                const today = new Date().toLocaleDateString(currentLang === "en" ? "en-US" : "zh-CN");
                 const formatted = searchRes.results
-                  .map((r, i) => `${i + 1}. ${r.title}\n   摘要：${r.snippet || "无"}\n   链接：${r.url}`)
+                  .map((r, i) => `${i + 1}. ${r.title}\n   ${currentLang === "en" ? "Snippet" : "摘要"}: ${r.snippet || "-"}\n   URL: ${r.url}`)
                   .join("\n");
-                userContentForModel =
-                  `【实时联网检索结果（当前日期：${today}，来源：${searchRes.engine}）】\n${formatted}\n\n` +
-                  `请优先结合以上检索结果回答下面的用户问题，列出检索到的具体名称和细节；若检索结果与问题无关或信息不足，请自然地结合你自己的知识作答并简短说明。\n用户问题：${text}`;
+                userContentForModel = currentLang === "en"
+                  ? `[Live Web Search Results (Date: ${today}, Source: ${searchRes.engine})]\n${formatted}\n\nUse the results above to answer concisely with concrete names/details. If unrelated or insufficient, answer naturally from your own knowledge.\nQuestion: ${text}`
+                  : `【实时联网检索结果（当前日期：${today}，来源：${searchRes.engine}）】\n${formatted}\n\n请优先结合以上检索结果回答下面的用户问题，列出检索到的具体名称和细节；若检索结果与问题无关或信息不足，请自然地结合你自己的知识作答并简短说明。\n用户问题：${text}`;
                 searchMeta = { ok: true, engine: searchRes.engine, results: searchRes.results };
               } else {
-                const reason = (searchRes && searchRes.error) || "无可用结果";
+                const reason = (searchRes && searchRes.error) || t("aiSearchNoResult");
                 searchMeta = { ok: false, error: reason };
               }
               assistantEl.textContent = "";
-              this.effects.say("滴滴~ 整理结果中...", 8.0);
+              this.effects.say(t("aiOrganizingBubble"), 8.0);
             } else {
               assistantEl.textContent = "";
-              this.effects.say("滴滴~ 思考中...", 8.0);
+              this.effects.say(t("aiThinkingBubble"), 8.0);
             }
             requestMessages.push({ role: "user", content: userContentForModel });
 
@@ -5398,12 +5912,16 @@
             if (!res.ok) {
               const errText = await res.text().catch(() => "");
               if (!useBuiltin && res.status === 404) {
-                throw new Error(`未找到模型「${this.model}」，请先在终端运行：ollama pull ${this.model}`);
+                throw new Error(t("aiModelNotFound", { model: this.model }));
               }
               if (!useBuiltin && res.status === 403) {
-                throw new Error("跨域请求被拒绝（HTTP 403）。请设置系统环境变量 OLLAMA_ORIGINS=* 并重启 Ollama。");
+                throw new Error(t("aiCorsError"));
               }
-              throw new Error(`${useBuiltin ? "内置引擎" : "Ollama"}返回错误（HTTP ${res.status}）：${errText.slice(0, 120) || "未知错误"}`);
+              throw new Error(t("aiHttpError", {
+                engine: useBuiltin ? t("engineBuiltin") : "Ollama",
+                status: res.status,
+                detail: errText.slice(0, 120) || t("aiUnknownErr")
+              }));
             }
 
             const reader = res.body.getReader();
@@ -5453,7 +5971,7 @@
 
             assistantEl.classList.remove("ai-cursor");
             if (!fullReply) {
-              assistantEl.textContent = "（模型返回了空内容）";
+              assistantEl.textContent = t("aiEmptyReply");
             } else {
               this.renderAssistantContent(assistantEl, fullReply, false);
               this.history.push({ role: "assistant", content: fullReply });
@@ -5466,7 +5984,7 @@
                 const details = document.createElement("details");
                 details.className = "ai-sources";
                 const summary = document.createElement("summary");
-                summary.textContent = `🌐 已参考 ${searchMeta.results.length} 条结果（${searchMeta.engine}）`;
+                summary.textContent = t("aiSourcesSummary", { count: searchMeta.results.length, engine: searchMeta.engine });
                 details.appendChild(summary);
                 const ul = document.createElement("ul");
                 searchMeta.results.forEach((r) => {
@@ -5479,7 +5997,7 @@
               } else {
                 const note = document.createElement("div");
                 note.className = "ai-source-note";
-                note.textContent = `⚠️ 联网搜索未命中（${searchMeta.error}），已使用离线知识回答`;
+                note.textContent = t("aiSearchMiss", { err: searchMeta.error });
                 assistantEl.appendChild(note);
               }
             }
@@ -5489,7 +6007,7 @@
             this.setThinking(false);
             this.physics.triggerSquash(0.88, 1.14);
             this.effects.spawnHearts(this.physics.x, this.physics.y, 2);
-            this.effects.say("回复好啦 ✨", 1.8);
+            this.effects.say(t("aiReplyDoneBubble"), 1.8);
             this.sound.playHappy();
           } catch (err) {
             assistantEl.classList.remove("ai-cursor");
@@ -5501,7 +6019,7 @@
                 this.renderAssistantContent(assistantEl, fullReply, false);
                 const note = document.createElement("div");
                 note.className = "ai-stopped-note";
-                note.textContent = "⏹ 已停止生成";
+                note.textContent = t("aiStoppedInline");
                 assistantEl.appendChild(note);
                 this.history.push({ role: "assistant", content: fullReply });
                 if (this.history.length > 12) {
@@ -5509,9 +6027,9 @@
                 }
               } else {
                 this.history.pop();
-                assistantEl.textContent = "（已停止生成）";
+                assistantEl.textContent = t("aiStoppedEmpty");
               }
-              this.effects.say("收到，已停止生成", 1.8);
+              this.effects.say(t("aiStoppedBubble"), 1.8);
               return;
             }
 
@@ -5519,12 +6037,11 @@
             this.history.pop();
             assistantEl.className = "ai-msg error";
             if (err instanceof TypeError) {
-              assistantEl.textContent =
-                `连接失败：无法访问 ${endpoint}。\n请检查：\n1. Ollama 是否已安装并启动（托盘有图标或运行 ollama serve）\n2. 是否已设置 OLLAMA_ORIGINS=* 并重启 Ollama\n3. 控制面板中的地址是否正确`;
+              assistantEl.textContent = t("aiConnectFail", { endpoint });
             } else {
-              assistantEl.textContent = err.message || "请求失败，请检查本地 Ollama 服务。";
+              assistantEl.textContent = err.message || t("aiReqFail");
             }
-            this.effects.say("连接 Ollama 失败啦", 2.4);
+            this.effects.say(t("aiFailBubble"), 2.4);
           }
         }
 
@@ -5544,7 +6061,8 @@
             chip.addEventListener("click", () => {
               if (!this.pendingClipText || this.isThinking) return;
               const action = chip.dataset.clipAction;
-              const builder = CLIP_ACTION_PROMPTS[action];
+              const promptMap = CLIP_ACTION_PROMPTS[currentLang] || CLIP_ACTION_PROMPTS.zh;
+              const builder = promptMap[action];
               if (!builder) return;
               const clip = this.pendingClipText;
               this.clearClipBar();
@@ -5574,12 +6092,11 @@
               if (!codeEl) return;
               const ok = await this.copyTextToClipboard(codeEl.textContent || "");
               if (ok) {
-                const orig = copyBtn.textContent;
-                copyBtn.textContent = "已复制 ✓";
+                copyBtn.textContent = t("copiedBtn");
                 copyBtn.classList.add("copied");
                 this.sound.playClick();
                 setTimeout(() => {
-                  copyBtn.textContent = orig;
+                  copyBtn.textContent = t("copyBtn");
                   copyBtn.classList.remove("copied");
                 }, 1500);
               }
@@ -5601,7 +6118,7 @@
             if (this.pendingClipText) {
               const clip = this.pendingClipText;
               this.clearClipBar();
-              this.send(`${val}\n\n【剪贴板引用】\n${clip}`);
+              this.send(`${val}\n\n${t("clipRefTag")}\n${clip}`);
             } else {
               this.send(val);
             }
@@ -5630,8 +6147,8 @@
         window.ElectronPetBridge && window.ElectronPetBridge.isDesktop ? window.ElectronPetBridge : null;
       const isMacPlatform = Boolean(desktopBridge && desktopBridge.platform === "darwin");
       const clipBtnEl = document.getElementById("ai-clip-btn");
-      if (clipBtnEl && isMacPlatform) {
-        clipBtnEl.title = "剪贴板快捷问答 (Option+Shift+Q)";
+      if (clipBtnEl) {
+        clipBtnEl.title = t("clipBtnTitle", { mod: isMacPlatform ? "Option" : "Alt" });
       }
 
       try {
@@ -5651,11 +6168,12 @@
         panelEl.classList.add("hidden");
         CONFIG.FLOOR_OFFSET = 8;
         CONFIG.INITIAL_X_RATIO = 0.84;
-        const sysNoteEl = document.getElementById("sys-note");
-        if (sysNoteEl) {
-          sysNoteEl.textContent = "已接入桌面端实时采集真实 CPU / 内存；支持 Battery API 电量联动。";
-        }
       }
+      const sysNoteEl = document.getElementById("sys-note");
+      const refreshSysNote = () => {
+        if (sysNoteEl) sysNoteEl.textContent = desktopBridge ? t("sysNoteDesktop") : t("sysNoteBrowser");
+      };
+      refreshSysNote();
 
       const themeManager = new ThemeManager();
       const sound = new SoundFX();
@@ -5694,7 +6212,7 @@
           fsm.recordInteraction();
           fsm.transition("happy", { force: true, silent: true });
           effects.spawnHearts(physics.x, physics.y, 5);
-          effects.say("完成一项！太棒啦 🎉", 2.4);
+          effects.say(t("todoDoneBubble"), 2.4);
           sound.playTodoDone();
         },
         () => {
@@ -5773,9 +6291,44 @@
           followMouse: fsm.followMouse,
           theme: themeManager.current.id,
           panelVisible: !panelEl.classList.contains("hidden"),
-          dockPosition: physics.dockPosition
+          dockPosition: physics.dockPosition,
+          lang: currentLang
         });
       };
+
+      let refreshUpdateI18n = null;
+
+      function applyLanguage(lang, { persist = true, notifyTray = true } = {}) {
+        currentLang = lang === "en" ? "en" : "zh";
+        if (persist) {
+          try {
+            localStorage.setItem("neon_pet_lang", currentLang);
+          } catch (_) {}
+        }
+        document.documentElement.lang = currentLang === "en" ? "en" : "zh-CN";
+        document.title = t("pageTitle");
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          el.textContent = t(el.dataset.i18n);
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+          el.placeholder = t(el.dataset.i18nPlaceholder);
+        });
+        document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+          el.title = t(el.dataset.i18nTitle);
+        });
+        refreshSysNote();
+        if (controlPanel) controlPanel.refreshI18n();
+        if (aiChat) aiChat.refreshI18n();
+        if (typeof refreshUpdateI18n === "function") refreshUpdateI18n();
+        if (notifyTray) syncTray();
+      }
+
+      controlPanel.langBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyLanguage(btn.dataset.lang, { persist: true, notifyTray: true });
+          sound.playClick();
+        });
+      });
 
       const setDockPosition = (pos) => {
         const next = physics.setDockPosition(pos);
@@ -5856,19 +6409,19 @@
       const runMemoryCleanup = async () => {
         if (isCleaningMem) return;
         if (!desktopBridge || typeof desktopBridge.cleanupMemory !== "function") {
-          effects.say("系统内存清理需在桌面壳模式下使用", 2.4);
+          effects.say(t("cleanupDesktopOnly"), 2.4);
           sound.playClick();
           return;
         }
         isCleaningMem = true;
         if (cleanupMemBtn) {
           cleanupMemBtn.disabled = true;
-          cleanupMemBtn.textContent = "清理中...";
+          cleanupMemBtn.textContent = t("cleaningBtn");
         }
         fsm.recordInteraction();
         if (fsm.state === "sleep") fsm.transition("idle", { force: true });
         physics.triggerSquash(0.86, 1.18);
-        effects.say("滴滴~ 正在释放内存...", 4.0);
+        effects.say(t("cleanupStart"), 4.0);
         sound.playClick();
         try {
           const res = await desktopBridge.cleanupMemory(aiChat.baseUrl);
@@ -5885,19 +6438,19 @@
           sound.playTodoDone();
 
           if (freed >= 10 || unloaded.length > 0) {
-            const modelTip = unloaded.length > 0 ? " · 已卸载模型" : "";
-            const pctTip = before !== null && after !== null ? `（${before}% → ${after}%）` : "";
-            effects.say(`释放 ${freed}MB${pctTip}${modelTip} ✨`, 3.6);
+            const modelTip = unloaded.length > 0 ? t("cleanupModelTip") : "";
+            const pctTip = before !== null && after !== null ? ` (${before}% → ${after}%)` : "";
+            effects.say(t("cleanupFreed", { freed, pct: pctTip, model: modelTip }), 3.6);
           } else {
-            effects.say(`内存已整理，当前占用 ${after !== null ? after + "%" : "正常"} ✨`, 2.8);
+            effects.say(t("cleanupDone", { pct: after !== null ? after + "%" : t("cleanupNormal") }), 2.8);
           }
         } catch (_) {
-          effects.say("内存清理失败，请稍后重试", 2.4);
+          effects.say(t("cleanupFail"), 2.4);
         } finally {
           isCleaningMem = false;
           if (cleanupMemBtn) {
             cleanupMemBtn.disabled = false;
-            cleanupMemBtn.textContent = "🧹 一键清理内存";
+            cleanupMemBtn.textContent = t("cleanupBtn");
           }
         }
       };
@@ -5964,8 +6517,11 @@
         setDockPosition: (pos) => setDockPosition(pos),
         getDockPosition: () => physics.dockPosition,
         openClipboardAsk: (text) => aiChat.openWithClipboard(text),
+        setLanguage: (lang) => applyLanguage(lang, { persist: true, notifyTray: true }),
+        getLanguage: () => currentLang,
         _renderMarkdown: renderMarkdownSafe,
-        _getFrameIntervalMs: () => getTargetFrameIntervalMs()
+        _getFrameIntervalMs: () => getTargetFrameIntervalMs(),
+        _getI18n: () => I18N
       };
 
       if (desktopBridge) {
@@ -6001,7 +6557,7 @@
         const applyUpdateInfo = (res, { silent = false } = {}) => {
           if (!res || !res.ok) {
             if (!silent && updateStatusTextEl) {
-              updateStatusTextEl.textContent = (res && res.error) || "检查更新失败，请稍后重试";
+              updateStatusTextEl.textContent = (res && res.error) || t("updateStatusFail");
             }
             return;
           }
@@ -6012,23 +6568,23 @@
             latestUpdateInfo = res;
             if (mechaUpdateDotEl) mechaUpdateDotEl.classList.remove("hidden");
             if (updateStatusTextEl) {
-              updateStatusTextEl.textContent = `发现新版本 v${res.latestVersion}（当前 v${res.currentVersion}）`;
+              updateStatusTextEl.textContent = t("updateFound", { latest: res.latestVersion, current: res.currentVersion });
             }
             if (updateNotesEl) {
-              updateNotesEl.textContent = res.releaseNotes || `发布标题：${res.releaseName || "v" + res.latestVersion}`;
+              updateNotesEl.textContent = res.releaseNotes || t("updateFallbackNotes", { name: res.releaseName || "v" + res.latestVersion });
             }
             if (downloadUpdateBtnEl) {
               if (res.asset) {
                 const mb = res.asset.size ? ` (${Math.round(res.asset.size / 1048576)}MB)` : "";
-                downloadUpdateBtnEl.textContent = `⬇ 下载新版${mb}`;
+                downloadUpdateBtnEl.textContent = `${t("downloadNew")}${mb}`;
               } else {
-                downloadUpdateBtnEl.textContent = "🌐 前往下载页";
+                downloadUpdateBtnEl.textContent = t("goDownloadPage");
               }
             }
             if (updateInfoBoxEl) updateInfoBoxEl.classList.remove("hidden");
             if (updateDoneBoxEl) updateDoneBoxEl.classList.add("hidden");
             if (silent) {
-              effects.say(`发现新版本 v${res.latestVersion} ✨ 右键「机甲」页下载`, 4.2);
+              effects.say(t("updateBubble", { latest: res.latestVersion }), 4.2);
             }
           } else {
             latestUpdateInfo = null;
@@ -6036,9 +6592,18 @@
             if (updateInfoBoxEl) updateInfoBoxEl.classList.add("hidden");
             if (updateStatusTextEl) {
               updateStatusTextEl.textContent = res.noReleaseYet
-                ? "暂未检测到正式 Release，当前为开发版"
-                : `已是最新版本 v${res.currentVersion}`;
+                ? t("updateNoRelease")
+                : t("updateUpToDate", { current: res.currentVersion });
             }
+          }
+        };
+
+        refreshUpdateI18n = () => {
+          if (checkUpdateBtnEl && !isCheckingUpdate) checkUpdateBtnEl.textContent = t("checkUpdate");
+          if (latestUpdateInfo) {
+            applyUpdateInfo(latestUpdateInfo, { silent: false });
+          } else if (updateStatusTextEl && !isCheckingUpdate && !isDownloadingUpdate) {
+            updateStatusTextEl.textContent = t("updateStatusDefault");
           }
         };
 
@@ -6047,21 +6612,21 @@
           isCheckingUpdate = true;
           if (checkUpdateBtnEl) {
             checkUpdateBtnEl.disabled = true;
-            checkUpdateBtnEl.textContent = "检查中...";
+            checkUpdateBtnEl.textContent = t("checkingUpdate");
           }
           if (!silent && updateStatusTextEl) {
-            updateStatusTextEl.textContent = "正在连接 GitHub 检查更新...";
+            updateStatusTextEl.textContent = t("updateStatusChecking");
           }
           try {
             const res = await desktopBridge.checkUpdate();
             applyUpdateInfo(res, { silent });
           } catch (_) {
-            if (!silent && updateStatusTextEl) updateStatusTextEl.textContent = "检查更新异常，请稍后重试";
+            if (!silent && updateStatusTextEl) updateStatusTextEl.textContent = t("updateStatusError");
           } finally {
             isCheckingUpdate = false;
             if (checkUpdateBtnEl) {
               checkUpdateBtnEl.disabled = false;
-              checkUpdateBtnEl.textContent = "检查更新";
+              checkUpdateBtnEl.textContent = t("checkUpdate");
             }
           }
         };
@@ -6079,27 +6644,27 @@
           if (downloadUpdateBtnEl) downloadUpdateBtnEl.disabled = true;
           if (updateDoneBoxEl) updateDoneBoxEl.classList.add("hidden");
           if (updateProgressWrapEl) updateProgressWrapEl.classList.remove("hidden");
-          if (updateProgressTextEl) updateProgressTextEl.textContent = "准备下载...";
+          if (updateProgressTextEl) updateProgressTextEl.textContent = t("updatePrepDl");
           if (updateBarFillEl) updateBarFillEl.style.width = "0%";
           try {
             const res = await desktopBridge.downloadUpdate(latestUpdateInfo.asset);
             if (res && res.ok) {
               if (updateDoneTextEl) {
-                updateDoneTextEl.textContent = `已下载「${res.fileName || "新版"}」，关闭旧版后双击新版即可！`;
+                updateDoneTextEl.textContent = t("updateDoneBox", { name: res.fileName || "new version" });
               }
               if (updateDoneBoxEl) updateDoneBoxEl.classList.remove("hidden");
-              if (updateStatusTextEl) updateStatusTextEl.textContent = "新版下载完成，已自动定位文件夹";
+              if (updateStatusTextEl) updateStatusTextEl.textContent = t("updateDoneStatus");
               fsm.recordInteraction();
               fsm.transition("happy", { force: true, silent: true });
-              effects.say("新版已就绪，打开文件夹双击即可 ✨", 3.8);
+              effects.say(t("updateDoneBubble"), 3.8);
               sound.playTodoDone();
             } else if (res && res.cancelled) {
-              if (updateStatusTextEl) updateStatusTextEl.textContent = "已取消下载";
+              if (updateStatusTextEl) updateStatusTextEl.textContent = t("updateCancelled");
             } else if (updateStatusTextEl) {
-              updateStatusTextEl.textContent = (res && res.error) || "下载失败，可点发布页手动下载";
+              updateStatusTextEl.textContent = (res && res.error) || t("updateDlFail");
             }
           } catch (_) {
-            if (updateStatusTextEl) updateStatusTextEl.textContent = "下载异常，可点发布页手动下载";
+            if (updateStatusTextEl) updateStatusTextEl.textContent = t("updateDlError");
           } finally {
             isDownloadingUpdate = false;
             if (downloadUpdateBtnEl) downloadUpdateBtnEl.disabled = false;
@@ -6115,8 +6680,14 @@
               if (updateBarFillEl) updateBarFillEl.style.width = `${p.percent || 0}%`;
               if (updateProgressTextEl) {
                 const totalTxt = p.totalMB > 0 ? `/${p.totalMB}MB` : "MB";
-                const mirrorTag = p.viaMirror ? " · 镜像" : "";
-                updateProgressTextEl.textContent = `下载 ${p.percent || 0}% · ${p.downloadedMB || 0}${totalTxt} · ${p.speedMBs || 0}MB/s${mirrorTag}`;
+                const mirrorTag = p.viaMirror ? t("updateMirrorTag") : "";
+                updateProgressTextEl.textContent = t("updateProgress", {
+                  pct: p.percent || 0,
+                  dl: p.downloadedMB || 0,
+                  total: totalTxt,
+                  speed: p.speedMBs || 0,
+                  mirror: mirrorTag
+                });
               }
             } else if (p.state === "done" || p.state === "cancelled" || p.state === "error") {
               if (updateProgressWrapEl) updateProgressWrapEl.classList.add("hidden");
@@ -6202,6 +6773,9 @@
             case "set-theme":
               window.DesktopPetAPI.setTheme(action.payload);
               break;
+            case "set-lang":
+              applyLanguage(action.payload, { persist: true, notifyTray: false });
+              break;
             case "reset-position":
               window.DesktopPetAPI.resetPosition();
               break;
@@ -6236,8 +6810,11 @@
         syncTray();
       }
 
+      // 应用初始语言（首次自动跟随系统语言）
+      applyLanguage(currentLang, { persist: false, notifyTray: Boolean(desktopBridge) });
+
       // 开场小招呼
-      effects.say(desktopBridge ? "滴滴~ 右键开面板，双击找我聊天!" : "滴滴~ 我上线啦!", 3.2);
+      effects.say(desktopBridge ? t("greetDesktop") : t("greetBrowser"), 3.2);
 
       // 自适应限帧 + 隐藏暂停主循环（大幅降低常驻 CPU/GPU 占用）
       let isWindowHidden = false;
