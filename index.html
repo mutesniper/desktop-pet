@@ -128,6 +128,17 @@
       width: auto;
     }
 
+    .control-panel.panel-left {
+      right: auto;
+      left: 16px;
+    }
+
+    .dock-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
     .panel-header {
       display: flex;
       align-items: center;
@@ -689,7 +700,7 @@
     /* 本地 AI 悬浮对话框 */
     .ai-chat-popup {
       position: fixed;
-      width: 332px;
+      width: 368px;
       max-width: calc(100vw - 24px);
       border-radius: 15px;
       background: rgba(15, 23, 42, 0.88);
@@ -790,6 +801,30 @@
       gap: 8px;
       font-size: 12px;
       line-height: 1.5;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+
+    .ai-messages::-webkit-scrollbar,
+    .ai-code-block pre::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    .ai-messages::-webkit-scrollbar-track,
+    .ai-code-block pre::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .ai-messages::-webkit-scrollbar-thumb,
+    .ai-code-block pre::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    .ai-messages::-webkit-scrollbar-thumb:hover,
+    .ai-code-block pre::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.58);
     }
 
     .ai-msg {
@@ -815,6 +850,197 @@
       border: 1px solid rgba(148, 163, 184, 0.24);
       color: #f1f5f9;
       border-bottom-left-radius: 3px;
+    }
+
+    .ai-msg.assistant.ai-md {
+      white-space: normal;
+      max-width: 96%;
+    }
+
+    .ai-md p {
+      margin: 0 0 6px;
+      white-space: pre-wrap;
+    }
+
+    .ai-md p:last-child {
+      margin-bottom: 0;
+    }
+
+    .ai-md-h {
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 6px 0 4px;
+      line-height: 1.35;
+    }
+
+    .ai-md-h:first-child {
+      margin-top: 0;
+    }
+
+    .ai-md ul,
+    .ai-md ol {
+      margin: 3px 0 6px;
+      padding-left: 18px;
+    }
+
+    .ai-md li {
+      margin: 2px 0;
+      line-height: 1.45;
+    }
+
+    .ai-md blockquote {
+      margin: 4px 0 6px;
+      padding: 3px 8px;
+      border-left: 2.5px solid var(--accent);
+      background: rgba(15, 23, 42, 0.45);
+      color: #cbd5e1;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .ai-inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #7dd3fc;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+
+    .ai-md-link {
+      color: #38bdf8;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+
+    .ai-md-link:hover {
+      color: #bae6fd;
+    }
+
+    .ai-code-block {
+      margin: 6px 0;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #0b1120;
+    }
+
+    .ai-code-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .ai-code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 10px;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .ai-code-lang {
+      text-transform: lowercase;
+      letter-spacing: 0.02em;
+    }
+
+    .ai-copy-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ai-copy-btn:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .ai-copy-btn.copied {
+      border-color: #22c55e;
+      color: #86efac;
+    }
+
+    .ai-code-block pre {
+      margin: 0;
+      padding: 7px 9px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.48;
+      color: #e2e8f0;
+      white-space: pre;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ai-stopped-note {
+      margin-top: 6px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(248, 113, 113, 0.35);
+      font-size: 10.5px;
+      color: #fca5a5;
+    }
+
+    .ai-clip-bar {
+      padding: 6px 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(30, 41, 59, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11px;
+    }
+
+    .ai-clip-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ai-clip-preview {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #cbd5e1;
+      font-size: 10.5px;
+    }
+
+    .ai-clip-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ai-clip-chip {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ai-clip-chip:hover {
+      border-color: var(--accent);
+      color: #ffffff;
+      background: rgba(14, 116, 144, 0.42);
     }
 
     .ai-msg.error {
@@ -1149,6 +1375,15 @@
             <span class="slider"></span>
           </label>
         </div>
+        <div>
+          <span class="section-label">停靠位置</span>
+          <div class="dock-grid" id="dock-btns">
+            <button type="button" class="seg-btn" data-dock="top-left">↖ 左上角</button>
+            <button type="button" class="seg-btn" data-dock="top-right">↗ 右上角</button>
+            <button type="button" class="seg-btn" data-dock="bottom-left">↙ 左下角</button>
+            <button type="button" class="seg-btn active" data-dock="bottom-right">↘ 右下角</button>
+          </div>
+        </div>
         <button type="button" class="action-btn" id="reset-btn">重置位置</button>
       </div>
 
@@ -1208,6 +1443,13 @@
           <span>机甲音效</span>
           <label class="switch" title="原生 Web Audio 合成电子提示音">
             <input type="checkbox" id="sound-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="panel-row hidden" id="auto-launch-row">
+          <span>开机自启</span>
+          <label class="switch" title="Windows 登录时自动启动 Neon Bot">
+            <input type="checkbox" id="auto-launch-toggle" />
             <span class="slider"></span>
           </label>
         </div>
@@ -1295,15 +1537,29 @@
         <span class="ai-model-badge" id="ai-model-badge">qwen2.5:7b</span>
       </div>
       <div class="ai-header-btns">
+        <button type="button" class="ai-ghost-btn" id="ai-clip-btn" title="剪贴板快捷问答 (Alt+Shift+Q)">📋</button>
         <button type="button" class="ai-ghost-btn" id="ai-web-btn" title="智能联网：仅在需要实时/外部信息时搜索（点击切换：智能 → 强制 → 离线）">🌐 智能</button>
         <button type="button" class="ai-ghost-btn" id="ai-clear-btn" title="清空对话记录">清空</button>
         <button type="button" class="ai-ghost-btn" id="ai-close-btn" title="收起 (Esc)">×</button>
       </div>
     </div>
     <div class="ai-messages" id="ai-messages"></div>
+    <div class="ai-clip-bar hidden" id="ai-clip-bar">
+      <div class="ai-clip-top">
+        <span class="ai-clip-preview" id="ai-clip-preview"></span>
+        <button type="button" class="ai-ghost-btn" id="ai-clip-close" title="忽略剪贴板内容">×</button>
+      </div>
+      <div class="ai-clip-actions">
+        <button type="button" class="ai-clip-chip" data-clip-action="translate">🌐 翻译</button>
+        <button type="button" class="ai-clip-chip" data-clip-action="explain">💡 解释</button>
+        <button type="button" class="ai-clip-chip" data-clip-action="debug">🐛 排错</button>
+        <button type="button" class="ai-clip-chip" data-clip-action="summarize">📝 总结</button>
+      </div>
+    </div>
     <form class="ai-form" id="ai-form">
       <input type="text" class="ai-chat-input" id="ai-input" placeholder="问我点什么... (Esc 收起)" autocomplete="off" />
       <button type="submit" class="ai-send-btn" id="ai-send-btn">发送</button>
+      <button type="button" class="ai-send-btn stop hidden" id="ai-stop-btn">■ 停止</button>
     </form>
   </section>
 
@@ -1381,6 +1637,8 @@
       /* ======================================================================
        * 2. PetPhysics — 位置、速度、碰撞反弹、倾斜与 Squash & Stretch 弹簧
        * ====================================================================== */
+      const VALID_DOCKS = ["top-left", "top-right", "bottom-left", "bottom-right", "center-bottom"];
+
       class PetPhysics {
         constructor() {
           this.x = 0;
@@ -1401,6 +1659,25 @@
           this.bobOffset = 0;
           this.viewportW = window.innerWidth;
           this.viewportH = window.innerHeight;
+          this.dockPosition = this.loadDockPosition();
+        }
+
+        loadDockPosition() {
+          const isDesk = Boolean(window.ElectronPetBridge && window.ElectronPetBridge.isDesktop);
+          try {
+            const saved = localStorage.getItem("neon_pet_dock");
+            if (saved && VALID_DOCKS.includes(saved)) return saved;
+          } catch (_) {}
+          return isDesk ? "bottom-right" : "center-bottom";
+        }
+
+        get isTopDock() {
+          return this.dockPosition === "top-left" || this.dockPosition === "top-right";
+        }
+
+        get topRestY() {
+          const s = CONFIG.PET_SCALE;
+          return 28 + (CONFIG.PET_BODY_H * s) / 2 + CONFIG.HOVER_HEIGHT * s;
         }
 
         get groundY() {
@@ -1408,6 +1685,7 @@
         }
 
         get restY() {
+          if (this.isTopDock) return this.topRestY;
           // 身体中心在正常悬浮时的 Y 坐标
           const s = CONFIG.PET_SCALE;
           return this.groundY - (CONFIG.PET_BODY_H * s) / 2 - CONFIG.HOVER_HEIGHT * s;
@@ -1415,6 +1693,7 @@
 
         get sleepY() {
           const s = CONFIG.PET_SCALE;
+          if (this.isTopDock) return this.topRestY - 6 * s;
           return this.groundY - (CONFIG.PET_BODY_H * s) / 2 - CONFIG.SLEEP_HOVER_HEIGHT * s;
         }
 
@@ -1437,6 +1716,28 @@
           return Math.max(0, this.floorCenterY - (this.y + this.bobOffset));
         }
 
+        getAnchorX() {
+          const s = CONFIG.PET_SCALE;
+          const edgeOffset = Math.max(96, 118 * s);
+          if (this.dockPosition === "top-left" || this.dockPosition === "bottom-left") {
+            return Math.max(this.minX + 18, Math.min(this.maxX, edgeOffset));
+          }
+          if (this.dockPosition === "top-right" || this.dockPosition === "bottom-right") {
+            return Math.min(this.maxX - 18, Math.max(this.minX, this.viewportW - edgeOffset));
+          }
+          return this.viewportW * 0.5;
+        }
+
+        setDockPosition(pos) {
+          if (!VALID_DOCKS.includes(pos)) return this.dockPosition;
+          this.dockPosition = pos;
+          try {
+            localStorage.setItem("neon_pet_dock", pos);
+          } catch (_) {}
+          this.reset();
+          return this.dockPosition;
+        }
+
         resize(w, h) {
           this.viewportW = w;
           this.viewportH = h;
@@ -1449,11 +1750,11 @@
         }
 
         reset() {
-          this.x = this.viewportW * (CONFIG.INITIAL_X_RATIO || 0.5);
+          this.x = this.getAnchorX();
           this.y = this.restY;
           this.vx = 0;
           this.vy = 0;
-          this.facing = CONFIG.INITIAL_X_RATIO && CONFIG.INITIAL_X_RATIO > 0.6 ? -1 : 1;
+          this.facing = this.dockPosition === "top-right" || this.dockPosition === "bottom-right" ? -1 : 1;
           this.rotation = 0;
           this.targetRotation = 0;
           this.triggerSquash(1.16, 0.86);
@@ -2584,24 +2885,31 @@
             }
 
             case "happy": {
-              p.bobOffset = 0;
-              // 开心原地小跳
-              if (p.vy !== 0 || p.y < p.restY) {
-                p.vy += CONFIG.GRAVITY * 0.72 * dt;
-                p.y += p.vy * dt;
-                if (p.y >= p.restY) {
-                  p.y = p.restY;
-                  if (!this.happyHopped && Math.abs(p.vy) > 100) {
-                    this.happyHopped = true;
-                    p.vy = -170;
-                    p.triggerSquash(1.22, 0.8);
-                  } else {
-                    p.vy = 0;
-                    p.triggerSquash(1.16, 0.86);
-                  }
-                }
+              if (p.isTopDock) {
+                const hopOffset = -Math.abs(Math.sin(this.stateTime * Math.PI * 2.2)) * (18 * CONFIG.PET_SCALE);
+                p.y += (p.restY - p.y) * (1 - Math.exp(-10 * dt));
+                p.bobOffset = Math.max(44 * CONFIG.PET_SCALE - p.y, hopOffset);
+                p.vy = 0;
               } else {
-                p.bobOffset = Math.sin(this.totalTime * 7.5) * 4;
+                p.bobOffset = 0;
+                // 开心原地小跳
+                if (p.vy !== 0 || p.y < p.restY) {
+                  p.vy += CONFIG.GRAVITY * 0.72 * dt;
+                  p.y += p.vy * dt;
+                  if (p.y >= p.restY) {
+                    p.y = p.restY;
+                    if (!this.happyHopped && Math.abs(p.vy) > 100) {
+                      this.happyHopped = true;
+                      p.vy = -170;
+                      p.triggerSquash(1.22, 0.8);
+                    } else {
+                      p.vy = 0;
+                      p.triggerSquash(1.16, 0.86);
+                    }
+                  }
+                } else {
+                  p.bobOffset = Math.sin(this.totalTime * 7.5) * 4;
+                }
               }
               p.targetRotation = Math.sin(this.stateTime * 14) * 0.11;
 
@@ -2689,6 +2997,7 @@
           this.dpr = 1;
           this.width = window.innerWidth;
           this.height = window.innerHeight;
+          this.lastDirtyRect = null;
         }
 
         hexToRgb(hex) {
@@ -2698,33 +3007,56 @@
         }
 
         resize() {
-          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
           this.width = window.innerWidth;
           this.height = window.innerHeight;
           this.canvas.width = Math.floor(this.width * this.dpr);
           this.canvas.height = Math.floor(this.height * this.dpr);
           this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          this.lastDirtyRect = null;
+        }
+
+        expandRect(rect, x, y, w, h) {
+          const x2 = x + w;
+          const y2 = y + h;
+          if (!rect) return { x1: x, y1: y, x2, y2 };
+          if (x < rect.x1) rect.x1 = x;
+          if (y < rect.y1) rect.y1 = y;
+          if (x2 > rect.x2) rect.x2 = x2;
+          if (y2 > rect.y2) rect.y2 = y2;
+          return rect;
         }
 
         render(physics, fsm, effects, systemAlert = "normal", isThinking = false) {
           const ctx = this.ctx;
-          ctx.clearRect(0, 0, this.width, this.height);
+          if (this.lastDirtyRect) {
+            const d = this.lastDirtyRect;
+            ctx.clearRect(d.x, d.y, d.w, d.h);
+          } else {
+            ctx.clearRect(0, 0, this.width, this.height);
+          }
 
           const renderX = physics.x;
           const renderY = physics.y + physics.bobOffset;
           const t = fsm.totalTime;
           const accent = this.getAccentColors(fsm.state, physics.vx, systemAlert, t);
+          const s = CONFIG.PET_SCALE;
 
-          // 1. 地面投影阴影（随高度缩放淡化）
-          this.drawGroundShadow(ctx, renderX, physics.groundY, physics.altitude, accent);
+          // 1. 地面投影阴影（底部停靠时绘制，顶部停靠跳过）
+          let dirty = null;
+          if (!physics.isTopDock) {
+            this.drawGroundShadow(ctx, renderX, physics.groundY, physics.altitude, accent);
+            dirty = this.expandRect(dirty, renderX - 50 * s, physics.groundY - 14 * s, 100 * s, 28 * s);
+          }
 
           // 2. 高速追随/抛射时的霓虹残影
           this.drawAfterimages(ctx, effects.trails, accent);
+          for (const tr of effects.trails) {
+            dirty = this.expandRect(dirty, tr.x - 80 * s, tr.y - 70 * s, 160 * s, 160 * s);
+          }
 
           // 3. 底部喷射火花粒子（绘于机器人后方/下方）
           this.drawParticles(ctx, effects.particles, "spark", accent);
-
-          const s = CONFIG.PET_SCALE;
 
           // 4. 机器人主体
           ctx.save();
@@ -2746,19 +3078,43 @@
 
           ctx.restore();
 
+          const bodyHalfW = Math.max(96, 104 * s * Math.max(1, physics.scaleX));
+          const bodyTop = 86 * s * Math.max(1, physics.scaleY);
+          const bodyBot = 104 * s * Math.max(1, physics.scaleY);
+          dirty = this.expandRect(dirty, renderX - bodyHalfW, renderY - bodyTop, bodyHalfW * 2, bodyTop + bodyBot);
+
           // 5. 眩晕时头顶环绕的小星星
           if (fsm.state === "dizzy") {
             this.drawDizzyStars(ctx, renderX, renderY - 58 * s, t, accent);
+            dirty = this.expandRect(dirty, renderX - 54 * s, renderY - 82 * s, 108 * s, 48 * s);
           }
 
           // 6. 爱心、Zzz 与过热蒸汽/汗滴粒子
           this.drawParticles(ctx, effects.particles, "heart", accent);
           this.drawParticles(ctx, effects.particles, "zzz", accent);
           this.drawParticles(ctx, effects.particles, "sweat", accent);
+          for (const p of effects.particles) {
+            const pad = Math.max(18, (p.size || 6) * 2.5);
+            dirty = this.expandRect(dirty, p.x - pad, p.y - pad, pad * 2, pad * 2);
+          }
 
-          // 7. 随机短气泡 / 互动对话气泡
+          // 7. 随机短气泡 / 互动对话气泡（靠近顶部自动翻转到下方）
           if (effects.bubble) {
-            this.drawSpeechBubble(ctx, renderX, renderY - 76 * s, effects.bubble, accent);
+            const bubbleRect = this.drawSpeechBubble(ctx, renderX, renderY - 76 * s, effects.bubble, accent, renderY);
+            if (bubbleRect) {
+              dirty = this.expandRect(dirty, bubbleRect.x, bubbleRect.y, bubbleRect.w, bubbleRect.h);
+            }
+          }
+
+          if (dirty) {
+            const margin = 36;
+            const x = Math.max(0, Math.floor(dirty.x1 - margin));
+            const y = Math.max(0, Math.floor(dirty.y1 - margin));
+            const x2 = Math.min(this.width, Math.ceil(dirty.x2 + margin));
+            const y2 = Math.min(this.height, Math.ceil(dirty.y2 + margin));
+            this.lastDirtyRect = { x, y, w: Math.max(0, x2 - x), h: Math.max(0, y2 - y) };
+          } else {
+            this.lastDirtyRect = null;
           }
         }
 
@@ -3309,22 +3665,20 @@
           const primary = accent.main;
           const soft = accent.soft;
 
-          const drawDot = (c, r, color = primary, sizeScale = 0.82) => {
-            const cx = x + (c + 0.5) * cellW;
-            const cy = y + (r + 0.5) * cellH;
-            const rw = cellW * sizeScale;
-            const rh = cellH * sizeScale;
+          const drawDots = (coords, color = primary, scale = 0.82) => {
+            if (!coords || coords.length === 0) return;
+            const rw = cellW * scale;
+            const rh = cellH * scale;
             ctx.fillStyle = color;
             ctx.shadowColor = color;
-            ctx.shadowBlur = 7;
-            this.roundRect(ctx, cx - rw / 2, cy - rh / 2, rw, rh, 1.3);
-            ctx.fill();
-          };
-
-          const drawDots = (coords, color = primary, scale = 0.82) => {
+            ctx.shadowBlur = 5;
+            ctx.beginPath();
             for (const [c, r] of coords) {
-              drawDot(c, r, color, scale);
+              const cx = x + (c + 0.5) * cellW;
+              const cy = y + (r + 0.5) * cellH;
+              this.traceRoundRect(ctx, cx - rw / 2, cy - rh / 2, rw, rh, 1.3);
             }
+            ctx.fill();
           };
 
           // 极轻微的微光底点网格（增加 LED 像素屏质感）
@@ -3481,11 +3835,15 @@
             ctx.globalAlpha = alpha;
 
             if (p.type === "spark") {
+              const r = p.size * (0.4 + 0.6 * alpha);
               ctx.fillStyle = p.color;
-              ctx.shadowColor = p.color;
-              ctx.shadowBlur = 6;
+              ctx.globalAlpha = alpha * 0.28;
               ctx.beginPath();
-              ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alpha), 0, Math.PI * 2);
+              ctx.arc(p.x, p.y, r * 2.1, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.globalAlpha = alpha;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
               ctx.fill();
             } else if (p.type === "heart") {
               ctx.fillStyle = p.color;
@@ -3520,10 +3878,11 @@
           ctx.fill();
         }
 
-        drawSpeechBubble(ctx, x, y, bubble, accent) {
+        drawSpeechBubble(ctx, x, y, bubble, accent, petCenterY = null) {
           const fadeIn = Math.min(1, (bubble.maxLife - bubble.life) / 0.18);
           const fadeOut = Math.min(1, bubble.life / 0.32);
           const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
+          const s = CONFIG.PET_SCALE;
 
           ctx.save();
           ctx.globalAlpha = alpha;
@@ -3534,7 +3893,11 @@
           const bh = 28;
           const clampedX = Math.max(bw / 2 + 12, Math.min(this.width - bw / 2 - 12, x));
           const bx = clampedX - bw / 2;
-          const by = y - bh - 4 + (1 - fadeIn) * 6;
+          let by = y - bh - 4 + (1 - fadeIn) * 6;
+          const flipBelow = by < 10 && petCenterY !== null;
+          if (flipBelow) {
+            by = petCenterY + 62 * s + (1 - fadeIn) * -6;
+          }
 
           ctx.shadowColor = "rgba(15, 23, 42, 0.12)";
           ctx.shadowBlur = 12;
@@ -3548,37 +3911,56 @@
           ctx.shadowColor = "transparent";
           ctx.stroke();
 
-          // 小三角尾巴
+          // 小三角尾巴（顶部停靠翻转时尖朝上）
           const tailX = Math.max(bx + 12, Math.min(bx + bw - 12, x));
           ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-          ctx.beginPath();
-          ctx.moveTo(tailX - 5, by + bh - 1);
-          ctx.lineTo(tailX + 5, by + bh - 1);
-          ctx.lineTo(tailX, by + bh + 6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(tailX - 5, by + bh);
-          ctx.lineTo(tailX, by + bh + 6);
-          ctx.lineTo(tailX + 5, by + bh);
-          ctx.stroke();
+          if (flipBelow) {
+            ctx.beginPath();
+            ctx.moveTo(tailX - 5, by + 1);
+            ctx.lineTo(tailX + 5, by + 1);
+            ctx.lineTo(tailX, by - 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(tailX - 5, by);
+            ctx.lineTo(tailX, by - 6);
+            ctx.lineTo(tailX + 5, by);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(tailX - 5, by + bh - 1);
+            ctx.lineTo(tailX + 5, by + bh - 1);
+            ctx.lineTo(tailX, by + bh + 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(tailX - 5, by + bh);
+            ctx.lineTo(tailX, by + bh + 6);
+            ctx.lineTo(tailX + 5, by + bh);
+            ctx.stroke();
+          }
 
           ctx.fillStyle = "#0f172a";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(bubble.text, bx + bw / 2, by + bh / 2 + 0.5);
           ctx.restore();
+          return { x: bx - 4, y: by - 10, w: bw + 8, h: bh + 22 };
         }
 
-        roundRect(ctx, x, y, w, h, r) {
+        traceRoundRect(ctx, x, y, w, h, r) {
           const radius = Math.min(r, w / 2, h / 2);
-          ctx.beginPath();
           ctx.moveTo(x + radius, y);
           ctx.arcTo(x + w, y, x + w, y + h, radius);
           ctx.arcTo(x + w, y + h, x, y + h, radius);
           ctx.arcTo(x, y + h, x, y, radius);
           ctx.arcTo(x, y, x + w, y, radius);
           ctx.closePath();
+        }
+
+        roundRect(ctx, x, y, w, h, r) {
+          ctx.beginPath();
+          this.traceRoundRect(ctx, x, y, w, h, r);
         }
       }
 
@@ -3760,7 +4142,14 @@
               this.physics.vx = vx;
               this.physics.vy = vy;
               const willDizzy = speed >= CONFIG.DIZZY_THROW_SPEED;
-              this.fsm.transition("fall", { force: true, pendingDizzy: willDizzy });
+              if (this.physics.isTopDock && !willDizzy) {
+                this.physics.vx = 0;
+                this.physics.vy = 0;
+                this.physics.targetRotation = 0;
+                this.fsm.transition(this.fsm.followMouse ? "follow" : "idle", { force: true });
+              } else {
+                this.fsm.transition("fall", { force: true, pendingDizzy: willDizzy });
+              }
             } else {
               // 位移 < 5px：若提醒正在等待打卡则直接打卡；否则区分单击摸头与双击唤出 AI 对话
               if (this.onPetClick && this.onPetClick()) {
@@ -3813,6 +4202,7 @@
           this.quickMuteBtn = document.getElementById("quick-mute-btn");
           this.stateBadgeEl = document.getElementById("state-badge");
           this.followToggleEl = document.getElementById("follow-toggle");
+          this.dockBtns = Array.from(document.querySelectorAll("#dock-btns .seg-btn"));
           this.resetBtnEl = document.getElementById("reset-btn");
           this.stateButtons = Array.from(document.querySelectorAll(".state-btn"));
           this.tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
@@ -3833,9 +4223,11 @@
           this.reminderCheckinBtn = document.getElementById("reminder-checkin-btn");
           this.reminderTestBtn = document.getElementById("reminder-test-btn");
 
-          // 机甲 / 换肤 / 音效 / 系统监控
+          // 机甲 / 换肤 / 音效 / 开机自启 / 系统监控
           this.themeChipsEl = document.getElementById("theme-chips");
           this.soundToggleEl = document.getElementById("sound-toggle");
+          this.autoLaunchRowEl = document.getElementById("auto-launch-row");
+          this.autoLaunchToggleEl = document.getElementById("auto-launch-toggle");
           this.sysModeTagEl = document.getElementById("sys-mode-tag");
           this.badgeCpuEl = document.getElementById("badge-cpu");
           this.badgeMemEl = document.getElementById("badge-mem");
@@ -3881,10 +4273,25 @@
           this.bindEvents();
           this.syncState(fsm.state);
           this.syncSoundUI();
+          this.syncDockUI(this.physics.dockPosition);
           this.renderTodos();
           this.syncReminderUI();
           this.syncSystemUI();
           this.syncAIEngineUI();
+        }
+
+        syncDockUI(pos) {
+          const cur = pos || this.physics.dockPosition;
+          this.dockBtns.forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.dock === cur);
+          });
+          this.panelEl.classList.toggle("panel-left", cur === "top-right");
+        }
+
+        syncAutoLaunchUI(enabled) {
+          if (this.autoLaunchToggleEl) {
+            this.autoLaunchToggleEl.checked = Boolean(enabled);
+          }
         }
 
         syncAIEngineUI() {
@@ -4227,10 +4634,144 @@
       }
 
       /* ======================================================================
-       * 7.5 AIChatManager — 本地 Ollama 流式对话快捷浮窗
+       * 7.4 零依赖安全 Markdown 渲染器（支持围栏代码块、行内代码、粗斜体、列表、安全外链）
+       * ====================================================================== */
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderInlineMarkdown(raw) {
+        const inlineCodes = [];
+        let s = String(raw || "").replace(/`([^`\n]+)`/g, (_m, code) => {
+          const idx = inlineCodes.length;
+          inlineCodes.push(`<code class="ai-inline-code">${escapeHtml(code)}</code>`);
+          return `\u0000IC${idx}\u0000`;
+        });
+        s = escapeHtml(s);
+        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label, url) => {
+          const safeUrl = url.replace(/"/g, "&quot;");
+          return `<a class="ai-md-link" href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        });
+        s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+        s = s.replace(/(^|[^\*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+        s = s.replace(/\u0000IC(\d+)\u0000/g, (_m, i) => inlineCodes[Number(i)] || "");
+        return s;
+      }
+
+      function renderMarkdownTextBlock(text) {
+        const lines = String(text || "").split("\n");
+        const out = [];
+        let listType = null;
+        let paraLines = [];
+
+        const flushPara = () => {
+          if (paraLines.length > 0) {
+            out.push(`<p>${paraLines.map((l) => renderInlineMarkdown(l)).join("<br>")}</p>`);
+            paraLines = [];
+          }
+        };
+        const closeList = () => {
+          if (listType) {
+            out.push(`</${listType}>`);
+            listType = null;
+          }
+        };
+
+        for (const rawLine of lines) {
+          const line = rawLine.replace(/\r$/, "");
+          if (!line.trim()) {
+            flushPara();
+            closeList();
+            continue;
+          }
+          const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+          if (headingMatch) {
+            flushPara();
+            closeList();
+            out.push(`<div class="ai-md-h">${renderInlineMarkdown(headingMatch[2])}</div>`);
+            continue;
+          }
+          const quoteMatch = line.match(/^>\s?(.*)$/);
+          if (quoteMatch) {
+            flushPara();
+            closeList();
+            out.push(`<blockquote>${renderInlineMarkdown(quoteMatch[1])}</blockquote>`);
+            continue;
+          }
+          const ulMatch = line.match(/^\s*[-*•]\s+(.+)$/);
+          if (ulMatch) {
+            flushPara();
+            if (listType !== "ul") {
+              closeList();
+              listType = "ul";
+              out.push("<ul>");
+            }
+            out.push(`<li>${renderInlineMarkdown(ulMatch[1])}</li>`);
+            continue;
+          }
+          const olMatch = line.match(/^\s*\d+[.)]\s+(.+)$/);
+          if (olMatch) {
+            flushPara();
+            if (listType !== "ol") {
+              closeList();
+              listType = "ol";
+              out.push("<ol>");
+            }
+            out.push(`<li>${renderInlineMarkdown(olMatch[1])}</li>`);
+            continue;
+          }
+          closeList();
+          paraLines.push(line);
+        }
+        flushPara();
+        closeList();
+        return out.join("");
+      }
+
+      function renderMarkdownSafe(md) {
+        const src = String(md || "").replace(/\r\n/g, "\n");
+        const parts = [];
+        const fenceRe = /```([a-zA-Z0-9_+#.-]*)\n?([\s\S]*?)(?:```|$)/g;
+        let lastIdx = 0;
+        let match;
+
+        while ((match = fenceRe.exec(src)) !== null) {
+          if (match.index > lastIdx) {
+            const plain = src.slice(lastIdx, match.index);
+            if (plain) parts.push(renderMarkdownTextBlock(plain));
+          }
+          const lang = escapeHtml((match[1] || "").trim()) || "code";
+          const code = match[2].replace(/\n$/, "");
+          parts.push(
+            `<div class="ai-code-block"><div class="ai-code-head"><span class="ai-code-lang">${lang}</span><button type="button" class="ai-copy-btn">复制</button></div><pre><code>${escapeHtml(code)}</code></pre></div>`
+          );
+          lastIdx = fenceRe.lastIndex;
+          if (match[0].length === 0) break;
+        }
+        if (lastIdx < src.length) {
+          parts.push(renderMarkdownTextBlock(src.slice(lastIdx)));
+        }
+        return parts.join("") || "";
+      }
+
+      /* ======================================================================
+       * 7.5 AIChatManager — 本地 Ollama / 内置离线引擎流式对话快捷浮窗
        * ====================================================================== */
       const AI_SYSTEM_PROMPT =
         "你是桌面上悬浮的迷你赛博霓虹小机器人助手。回答简洁实用、直奔重点，偶尔带一点可爱轻快的机甲口吻（如“滴滴~”“收到！”），不要啰嗦，默认用中文回复。";
+
+      const CLIP_ACTION_PROMPTS = {
+        translate: (txt) => `请把下面内容自然准确地翻译成中文（如果原本是中文则译成地道英文）：\n\n${txt}`,
+        explain: (txt) => `请用通俗简洁的中文解释下面这段内容的核心含义：\n\n${txt}`,
+        debug: (txt) => `请分析下面这段报错或代码的问题原因，并给出最简修复建议：\n\n${txt}`,
+        summarize: (txt) => `请用 3 条以内要点总结下面内容：\n\n${txt}`
+      };
 
       class AIChatManager {
         constructor({ physics, fsm, effects, sound, desktopBridge = null, onOpenChange = null, onStatusChange = null, onProgress = null }) {
@@ -4246,12 +4787,18 @@
           this.popupEl = document.getElementById("ai-chat-popup");
           this.modelBadgeEl = document.getElementById("ai-model-badge");
           this.messagesEl = document.getElementById("ai-messages");
+          this.clipBtn = document.getElementById("ai-clip-btn");
+          this.clipBarEl = document.getElementById("ai-clip-bar");
+          this.clipPreviewEl = document.getElementById("ai-clip-preview");
+          this.clipCloseBtn = document.getElementById("ai-clip-close");
+          this.clipChips = Array.from(document.querySelectorAll(".ai-clip-chip"));
           this.webBtn = document.getElementById("ai-web-btn");
           this.clearBtn = document.getElementById("ai-clear-btn");
           this.closeBtn = document.getElementById("ai-close-btn");
           this.formEl = document.getElementById("ai-form");
           this.inputEl = document.getElementById("ai-input");
           this.sendBtn = document.getElementById("ai-send-btn");
+          this.stopBtn = document.getElementById("ai-stop-btn");
 
           const saved = this.loadConfig();
           this.baseUrl = saved.baseUrl;
@@ -4268,6 +4815,8 @@
           this.isOpen = false;
           this.isThinking = false;
           this.abortController = null;
+          this.pendingClipText = "";
+          this.lastMdRenderAt = 0;
 
           this.syncBadge();
           this.syncWebBtn();
@@ -4400,7 +4949,7 @@
           } catch (_) {}
           this.syncWebBtn();
           if (valid !== "off" && !this.desktopBridge) {
-            this.appendMessage("info", "提示：免费联网搜索需通过 Electron 桌面壳运行（双击 start-pet.bat 或 NeonBot-0.3.0-Portable.exe），纯网页版受跨域限制会自动使用离线知识回答。");
+            this.appendMessage("info", "提示：免费联网搜索需通过 Electron 桌面壳运行（双击 start-pet.bat 或 NeonBot 便携版），纯网页版受跨域限制会自动使用离线知识回答。");
           }
         }
 
@@ -4518,16 +5067,91 @@
           return el;
         }
 
+        renderAssistantContent(el, text, streaming = false) {
+          const now = performance.now();
+          if (streaming && now - this.lastMdRenderAt < 60) return;
+          this.lastMdRenderAt = now;
+          el.classList.add("ai-md");
+          el.innerHTML = renderMarkdownSafe(text);
+          this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+        }
+
+        async copyTextToClipboard(text) {
+          const content = String(text || "");
+          if (this.desktopBridge && typeof this.desktopBridge.writeClipboard === "function") {
+            try {
+              await this.desktopBridge.writeClipboard(content);
+              return true;
+            } catch (_) {}
+          }
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            try {
+              await navigator.clipboard.writeText(content);
+              return true;
+            } catch (_) {}
+          }
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = content;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            return ok;
+          } catch (_) {
+            return false;
+          }
+        }
+
+        clearClipBar() {
+          this.pendingClipText = "";
+          if (this.clipBarEl) this.clipBarEl.classList.add("hidden");
+        }
+
+        async openWithClipboard(rawText = null) {
+          let text = typeof rawText === "string" ? rawText : "";
+          if (!rawText && rawText !== "") {
+            if (this.desktopBridge && typeof this.desktopBridge.readClipboard === "function") {
+              try {
+                text = await this.desktopBridge.readClipboard();
+              } catch (_) {}
+            } else if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+              try {
+                text = await navigator.clipboard.readText();
+              } catch (_) {}
+            }
+          }
+          this.open();
+          const trimmed = String(text || "").trim();
+          if (!trimmed) {
+            this.clearClipBar();
+            this.appendMessage("info", "剪贴板里暂时没有文本内容，先复制一段文字再按 Alt+Shift+Q 或点 📋 试试~");
+            return;
+          }
+          const truncated = trimmed.length > 3000;
+          this.pendingClipText = truncated ? trimmed.slice(0, 3000) : trimmed;
+          const preview = this.pendingClipText.replace(/\s+/g, " ").slice(0, 72);
+          if (this.clipPreviewEl) {
+            this.clipPreviewEl.textContent = `📋 ${preview}${this.pendingClipText.length > 72 ? "..." : ""}${truncated ? "（已截断前3000字）" : ""}`;
+          }
+          if (this.clipBarEl) this.clipBarEl.classList.remove("hidden");
+        }
+
         positionNearPet() {
-          const popupW = Math.min(332, window.innerWidth - 24);
-          const popupH = this.popupEl.offsetHeight || 200;
+          const popupW = Math.min(368, window.innerWidth - 24);
+          const popupH = this.popupEl.offsetHeight || 220;
           const margin = 16;
           let left = this.physics.x - popupW / 2;
           left = Math.max(margin, Math.min(window.innerWidth - popupW - margin, left));
 
           let top = this.physics.y + this.physics.bobOffset - 86 * CONFIG.PET_SCALE - popupH;
           if (top < margin) {
-            top = Math.min(window.innerHeight - popupH - margin, Math.max(margin, this.physics.y - popupH / 2));
+            top = Math.min(
+              window.innerHeight - popupH - margin,
+              Math.max(margin, this.physics.y + this.physics.bobOffset + 64 * CONFIG.PET_SCALE)
+            );
           }
           this.popupEl.style.left = `${Math.round(left)}px`;
           this.popupEl.style.top = `${Math.round(top)}px`;
@@ -4558,6 +5182,7 @@
         clearHistory() {
           if (this.isThinking) this.stop();
           this.history = [];
+          this.clearClipBar();
           this.renderEmptyTip();
           this.sound.playClick();
         }
@@ -4572,8 +5197,11 @@
 
         setThinking(flag) {
           this.isThinking = Boolean(flag);
-          this.sendBtn.textContent = this.isThinking ? "停止" : "发送";
-          this.sendBtn.classList.toggle("stop", this.isThinking);
+          this.sendBtn.classList.toggle("hidden", this.isThinking);
+          if (this.stopBtn) this.stopBtn.classList.toggle("hidden", !this.isThinking);
+          this.inputEl.placeholder = this.isThinking
+            ? "AI 正在回复... 可点停止或按 Esc"
+            : "问我点什么... (Esc 收起)";
         }
 
         containsPoint(clientX, clientY) {
@@ -4736,8 +5364,7 @@
                   const chunk = delta && typeof delta.content === "string" ? delta.content : "";
                   if (chunk) {
                     fullReply += chunk;
-                    assistantEl.textContent = fullReply;
-                    this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+                    this.renderAssistantContent(assistantEl, fullReply, true);
                   }
                 } catch (_) {}
               } else {
@@ -4746,8 +5373,7 @@
                   const chunk = json.message && typeof json.message.content === "string" ? json.message.content : "";
                   if (chunk) {
                     fullReply += chunk;
-                    assistantEl.textContent = fullReply;
-                    this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+                    this.renderAssistantContent(assistantEl, fullReply, true);
                   }
                 } catch (_) {
                   // 忽略偶发非 JSON 行
@@ -4770,7 +5396,7 @@
             if (!fullReply) {
               assistantEl.textContent = "（模型返回了空内容）";
             } else {
-              assistantEl.textContent = fullReply;
+              this.renderAssistantContent(assistantEl, fullReply, false);
               this.history.push({ role: "assistant", content: fullReply });
               if (this.history.length > 12) {
                 this.history = this.history.slice(-12);
@@ -4812,7 +5438,21 @@
             this.setThinking(false);
 
             if (err && err.name === "AbortError") {
-              if (!fullReply) assistantEl.textContent = "（已停止生成）";
+              if (fullReply && fullReply.trim()) {
+                this.renderAssistantContent(assistantEl, fullReply, false);
+                const note = document.createElement("div");
+                note.className = "ai-stopped-note";
+                note.textContent = "⏹ 已停止生成";
+                assistantEl.appendChild(note);
+                this.history.push({ role: "assistant", content: fullReply });
+                if (this.history.length > 12) {
+                  this.history = this.history.slice(-12);
+                }
+              } else {
+                this.history.pop();
+                assistantEl.textContent = "（已停止生成）";
+              }
+              this.effects.say("收到，已停止生成", 1.8);
               return;
             }
 
@@ -4830,24 +5470,82 @@
         }
 
         bindEvents() {
+          if (this.clipBtn) {
+            this.clipBtn.addEventListener("click", () => {
+              this.openWithClipboard(null);
+            });
+          }
+          if (this.clipCloseBtn) {
+            this.clipCloseBtn.addEventListener("click", () => {
+              this.clearClipBar();
+              this.sound.playClick();
+            });
+          }
+          this.clipChips.forEach((chip) => {
+            chip.addEventListener("click", () => {
+              if (!this.pendingClipText || this.isThinking) return;
+              const action = chip.dataset.clipAction;
+              const builder = CLIP_ACTION_PROMPTS[action];
+              if (!builder) return;
+              const clip = this.pendingClipText;
+              this.clearClipBar();
+              this.send(builder(clip));
+            });
+          });
           if (this.webBtn) {
             this.webBtn.addEventListener("click", () => {
               this.cycleWebSearchMode();
               this.sound.playClick();
             });
           }
+          if (this.stopBtn) {
+            this.stopBtn.addEventListener("click", () => {
+              this.stop();
+              this.sound.playClick();
+            });
+          }
           this.closeBtn.addEventListener("click", () => this.close());
           this.clearBtn.addEventListener("click", () => this.clearHistory());
 
-          this.formEl.addEventListener("submit", (e) => {
-            e.preventDefault();
-            if (this.isThinking) {
-              this.stop();
+          this.messagesEl.addEventListener("click", async (e) => {
+            const copyBtn = e.target.closest(".ai-copy-btn");
+            if (copyBtn) {
+              const block = copyBtn.closest(".ai-code-block");
+              const codeEl = block ? block.querySelector("code") : null;
+              if (!codeEl) return;
+              const ok = await this.copyTextToClipboard(codeEl.textContent || "");
+              if (ok) {
+                const orig = copyBtn.textContent;
+                copyBtn.textContent = "已复制 ✓";
+                copyBtn.classList.add("copied");
+                this.sound.playClick();
+                setTimeout(() => {
+                  copyBtn.textContent = orig;
+                  copyBtn.classList.remove("copied");
+                }, 1500);
+              }
               return;
             }
-            const val = this.inputEl.value;
+            const link = e.target.closest("a.ai-md-link");
+            if (link && this.desktopBridge && typeof this.desktopBridge.openExternal === "function") {
+              e.preventDefault();
+              this.desktopBridge.openExternal(link.href);
+            }
+          });
+
+          this.formEl.addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (this.isThinking) return;
+            const val = this.inputEl.value.trim();
+            if (!val) return;
             this.inputEl.value = "";
-            this.send(val);
+            if (this.pendingClipText) {
+              const clip = this.pendingClipText;
+              this.clearClipBar();
+              this.send(`${val}\n\n【剪贴板引用】\n${clip}`);
+            } else {
+              this.send(val);
+            }
           });
 
           // 阻止弹窗交互冒泡到画布拖拽
@@ -4905,13 +5603,17 @@
       let input = null;
       let lastCursorX = -100;
       let lastCursorY = -100;
+      let lastSentIgnore = null;
 
       const updateClickThrough = (clientX = lastCursorX, clientY = lastCursorY) => {
         if (!desktopBridge) return;
         const interactive =
           (input && input.isDragging) ||
           (window.DesktopPetAPI && window.DesktopPetAPI.isInteractiveAt(clientX, clientY));
-        desktopBridge.setIgnoreMouseEvents(!interactive);
+        const nextIgnore = !interactive;
+        if (nextIgnore === lastSentIgnore) return;
+        lastSentIgnore = nextIgnore;
+        desktopBridge.setIgnoreMouseEvents(nextIgnore);
       };
 
       const fsm = new PetFSM(
@@ -4953,6 +5655,7 @@
         onOpenChange: (isOpen) => {
           if (!desktopBridge) return;
           if (isOpen) {
+            lastSentIgnore = false;
             desktopBridge.setIgnoreMouseEvents(false);
           } else {
             updateClickThrough();
@@ -5005,9 +5708,47 @@
         desktopBridge.syncTrayState({
           followMouse: fsm.followMouse,
           theme: themeManager.current.id,
-          panelVisible: !panelEl.classList.contains("hidden")
+          panelVisible: !panelEl.classList.contains("hidden"),
+          dockPosition: physics.dockPosition
         });
       };
+
+      const setDockPosition = (pos) => {
+        const next = physics.setDockPosition(pos);
+        fsm.recordInteraction();
+        fsm.transition(fsm.followMouse ? "follow" : "idle", { force: true });
+        controlPanel.syncDockUI(next);
+        if (aiChat.isOpen) aiChat.positionNearPet();
+        updateClickThrough();
+        syncTray();
+      };
+
+      controlPanel.dockBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setDockPosition(btn.dataset.dock);
+          sound.playClick();
+        });
+      });
+
+      if (desktopBridge && controlPanel.autoLaunchRowEl && controlPanel.autoLaunchToggleEl) {
+        controlPanel.autoLaunchRowEl.classList.remove("hidden");
+        if (typeof desktopBridge.getAutoLaunch === "function") {
+          desktopBridge.getAutoLaunch().then((res) => {
+            if (res && typeof res.enabled === "boolean") {
+              controlPanel.syncAutoLaunchUI(res.enabled);
+            }
+          }).catch(() => {});
+        }
+        controlPanel.autoLaunchToggleEl.addEventListener("change", async () => {
+          if (typeof desktopBridge.setAutoLaunch === "function") {
+            const res = await desktopBridge.setAutoLaunch(controlPanel.autoLaunchToggleEl.checked);
+            if (res && typeof res.enabled === "boolean") {
+              controlPanel.syncAutoLaunchUI(res.enabled);
+            }
+            sound.playClick();
+          }
+        });
+      }
 
       const sizeBtns = Array.from(document.querySelectorAll("#pet-size-btns .seg-btn"));
       const syncSizeButtons = () => {
@@ -5155,7 +5896,12 @@
         cleanupMemory: () => runMemoryCleanup(),
         openAIChat: () => aiChat.open(),
         closeAIChat: () => aiChat.close(),
-        toggleAIChat: () => aiChat.toggle()
+        toggleAIChat: () => aiChat.toggle(),
+        setDockPosition: (pos) => setDockPosition(pos),
+        getDockPosition: () => physics.dockPosition,
+        openClipboardAsk: (text) => aiChat.openWithClipboard(text),
+        _renderMarkdown: renderMarkdownSafe,
+        _getFrameIntervalMs: () => getTargetFrameIntervalMs()
       };
 
       if (desktopBridge) {
@@ -5168,6 +5914,7 @@
         window.addEventListener("pointerup", (e) => updateClickThrough(e.clientX, e.clientY));
         window.addEventListener("blur", () => {
           if (!input.isDragging && !aiChat.isOpen) {
+            lastSentIgnore = true;
             desktopBridge.setIgnoreMouseEvents(true);
           }
         });
@@ -5189,6 +5936,15 @@
               break;
             case "open-ai":
               aiChat.open();
+              break;
+            case "clipboard-ask":
+              aiChat.openWithClipboard(action.payload && typeof action.payload.text === "string" ? action.payload.text : "");
+              break;
+            case "set-dock":
+              setDockPosition(action.payload);
+              break;
+            case "sync-auto-launch":
+              controlPanel.syncAutoLaunchUI(Boolean(action.payload));
               break;
             case "toggle-follow":
               window.DesktopPetAPI.setFollowMouse(Boolean(action.payload));
@@ -5223,21 +5979,77 @@
       // 开场小招呼
       effects.say(desktopBridge ? "滴滴~ 右键开面板，双击找我聊天!" : "滴滴~ 我上线啦!", 3.2);
 
-      // 主循环
+      // 自适应限帧 + 隐藏暂停主循环（大幅降低常驻 CPU/GPU 占用）
+      let isWindowHidden = false;
+      let rafId = null;
       let lastTime = performance.now();
-      const tick = (now) => {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-        lastTime = now;
+      let lastRenderTime = 0;
 
-        reminderManager.update(dt);
-        systemMonitor.update(dt, physics, effects, fsm);
-        fsm.update(dt, now);
-        effects.update(dt, physics, fsm.state, themeManager.current);
+      const getTargetFrameIntervalMs = () => {
+        if (
+          fsm.state === "drag" ||
+          fsm.state === "fall" ||
+          fsm.state === "happy" ||
+          fsm.state === "dizzy" ||
+          aiChat.isThinking ||
+          (fsm.state === "follow" && Math.abs(physics.vx) > 8) ||
+          Boolean(effects.bubble) ||
+          effects.particles.length > 4
+        ) {
+          return 22; // ~45fps 活跃动画
+        }
+        if (fsm.state === "walk") return 33;  // 30fps
+        if (fsm.state === "sleep") return 83; // 12fps
+        return 42;                            // 24fps idle
+      };
+
+      const tick = (now) => {
+        if (isWindowHidden) {
+          rafId = null;
+          return;
+        }
+        if (lastRenderTime > 0 && now - lastRenderTime < getTargetFrameIntervalMs()) {
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        const rawDt = Math.max(0.001, (now - lastTime) / 1000);
+        const simDt = Math.min(0.05, rawDt);
+        lastTime = now;
+        lastRenderTime = now;
+
+        reminderManager.update(Math.min(0.25, rawDt));
+        systemMonitor.update(simDt, physics, effects, fsm);
+        fsm.update(simDt, now);
+        effects.update(simDt, physics, fsm.state, themeManager.current);
         renderer.render(physics, fsm, effects, systemMonitor.alertLevel, aiChat.isThinking);
 
-        requestAnimationFrame(tick);
+        rafId = requestAnimationFrame(tick);
       };
-      requestAnimationFrame(tick);
+
+      const setHiddenState = (hidden) => {
+        isWindowHidden = Boolean(hidden);
+        if (isWindowHidden) {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        } else if (rafId === null) {
+          lastTime = performance.now();
+          lastRenderTime = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      document.addEventListener("visibilitychange", () => {
+        setHiddenState(document.hidden);
+      });
+      if (desktopBridge && typeof desktopBridge.onVisibilityChange === "function") {
+        desktopBridge.onVisibilityChange((payload) => {
+          setHiddenState(payload && payload.visible === false);
+        });
+      }
+
+      rafId = requestAnimationFrame(tick);
     })();
   </script>
 </body>

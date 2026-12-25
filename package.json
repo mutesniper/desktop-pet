@@ -1,6 +1,6 @@
 {
   "name": "neon-desktop-pet",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Neon Bot - Windows 透明置顶桌面小宠物 + 本地/内置离线 AI 助手",
   "main": "electron/main.js",
   "scripts": {

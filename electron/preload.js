@@ -50,5 +50,14 @@ contextBridge.exposeInMainWorld("ElectronPetBridge", {
   onBuiltinProgress: (callback) => {
     if (typeof callback !== "function") return;
     ipcRenderer.on("pet:builtin-progress", (_event, progress) => callback(progress));
+  },
+  getAutoLaunch: () => ipcRenderer.invoke("pet:get-auto-launch"),
+  setAutoLaunch: (enabled) => ipcRenderer.invoke("pet:set-auto-launch", Boolean(enabled)),
+  readClipboard: () => ipcRenderer.invoke("pet:read-clipboard"),
+  writeClipboard: (text) => ipcRenderer.invoke("pet:write-clipboard", String(text || "")),
+  openExternal: (url) => ipcRenderer.invoke("pet:open-external", String(url || "")),
+  onVisibilityChange: (callback) => {
+    if (typeof callback !== "function") return;
+    ipcRenderer.on("pet:visibility", (_event, payload) => callback(payload));
   }
 });

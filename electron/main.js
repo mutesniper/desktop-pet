@@ -13,9 +13,15 @@ const {
   screen,
   ipcMain,
   globalShortcut,
-  net
+  net,
+  clipboard,
+  shell
 } = require("electron");
 const { LlamaManager } = require("./llamaManager");
+
+// 启动期内存优化：限制 V8 老生代堆上限并禁用多余 HTTP 磁盘缓存
+app.commandLine.appendSwitch("js-flags", "--max-old-space-size=128");
+app.commandLine.appendSwitch("disable-http-cache");
 
 let mainWindow = null;
 let tray = null;
@@ -23,14 +29,24 @@ let statsTimer = null;
 const llamaManager = new LlamaManager();
 let lastCpuTimes = null;
 let lastIgnoreState = null;
+let lastSentStats = { cpu: -1, mem: -1 };
 
 const trayState = {
   visible: true,
   followMouse: false,
   theme: "cyan",
   panelVisible: false,
-  alwaysOnTop: true
+  alwaysOnTop: true,
+  autoLaunch: false,
+  dockPosition: "bottom-right"
 };
+
+const DOCK_OPTIONS = [
+  { id: "top-left", label: "左上角" },
+  { id: "top-right", label: "右上角" },
+  { id: "bottom-left", label: "左下角" },
+  { id: "bottom-right", label: "右下角" }
+];
 
 const THEME_OPTIONS = [
   { id: "cyan", label: "霓虹青" },
@@ -172,14 +188,24 @@ function sampleSystemStats() {
   };
 }
 
+function stopSystemTelemetry() {
+  if (statsTimer) {
+    clearInterval(statsTimer);
+    statsTimer = null;
+  }
+}
+
 function startSystemTelemetry() {
-  if (statsTimer) clearInterval(statsTimer);
+  stopSystemTelemetry();
   lastCpuTimes = readCpuTotals();
+  lastSentStats = { cpu: -1, mem: -1 };
   statsTimer = setInterval(() => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return;
     const stats = sampleSystemStats();
+    if (stats.cpu === lastSentStats.cpu && stats.mem === lastSentStats.mem) return;
+    lastSentStats = { cpu: stats.cpu, mem: stats.mem };
     mainWindow.webContents.send("pet:system-stats", stats);
-  }, 2000);
+  }, 3000);
 }
 
 /* ============================================================================
@@ -507,11 +533,47 @@ async function performWebSearch(rawQuery, options = {}) {
 }
 
 /* ============================================================================
- * 4. 窗口管理、鼠标穿透、托盘菜单与全局快捷键
+ * 4. 窗口管理、鼠标穿透、开机自启、托盘菜单与全局快捷键
  * ============================================================================ */
+function getLoginItemConfig() {
+  const execPath = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  if (app.isPackaged) {
+    return { path: execPath, args: [] };
+  }
+  return { path: process.execPath, args: [path.resolve(__dirname, "..")] };
+}
+
+function getAutoLaunchEnabled() {
+  if (process.platform !== "win32" && process.platform !== "darwin") return false;
+  try {
+    return Boolean(app.getLoginItemSettings(getLoginItemConfig()).openAtLogin);
+  } catch (_) {
+    return false;
+  }
+}
+
+function setAutoLaunchEnabled(enabled) {
+  if (process.platform !== "win32" && process.platform !== "darwin") return false;
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      ...getLoginItemConfig()
+    });
+  } catch (_) {}
+  trayState.autoLaunch = getAutoLaunchEnabled();
+  rebuildTrayMenu();
+  sendTrayAction("sync-auto-launch", trayState.autoLaunch);
+  return trayState.autoLaunch;
+}
+
 function sendTrayAction(type, payload = null) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send("pet:tray-action", { type, payload });
+}
+
+function sendVisibilityState(visible) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send("pet:visibility", { visible: Boolean(visible) });
 }
 
 function setClickThrough(ignore) {
@@ -531,12 +593,19 @@ function toggleWindowVisibility() {
   if (mainWindow.isVisible()) {
     mainWindow.hide();
     trayState.visible = false;
+    stopSystemTelemetry();
+    sendVisibilityState(false);
   } else {
     mainWindow.show();
     if (trayState.alwaysOnTop) {
       mainWindow.setAlwaysOnTop(true, "screen-saver");
     }
     trayState.visible = true;
+    startSystemTelemetry();
+    sendVisibilityState(true);
+    const stats = sampleSystemStats();
+    lastSentStats = { cpu: stats.cpu, mem: stats.mem };
+    mainWindow.webContents.send("pet:system-stats", stats);
   }
   rebuildTrayMenu();
 }
@@ -546,6 +615,8 @@ function openAIChatFromSystem() {
   if (!mainWindow.isVisible()) {
     mainWindow.show();
     trayState.visible = true;
+    startSystemTelemetry();
+    sendVisibilityState(true);
   }
   if (trayState.alwaysOnTop) {
     mainWindow.setAlwaysOnTop(true, "screen-saver");
@@ -553,6 +624,24 @@ function openAIChatFromSystem() {
   setClickThrough(false);
   mainWindow.focus();
   sendTrayAction("open-ai");
+  rebuildTrayMenu();
+}
+
+function openClipboardAskFromSystem() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const text = clipboard.readText() || "";
+  if (!mainWindow.isVisible()) {
+    mainWindow.show();
+    trayState.visible = true;
+    startSystemTelemetry();
+    sendVisibilityState(true);
+  }
+  if (trayState.alwaysOnTop) {
+    mainWindow.setAlwaysOnTop(true, "screen-saver");
+  }
+  setClickThrough(false);
+  mainWindow.focus();
+  sendTrayAction("clipboard-ask", { text });
   rebuildTrayMenu();
 }
 
@@ -567,6 +656,10 @@ function rebuildTrayMenu() {
       label: "打开 AI 对话 (Alt+Shift+A)",
       click: openAIChatFromSystem
     },
+    {
+      label: "📋 剪贴板快捷问答 (Alt+Shift+Q)",
+      click: openClipboardAskFromSystem
+    },
     { type: "separator" },
     {
       label: "追随鼠标",
@@ -576,6 +669,24 @@ function rebuildTrayMenu() {
         trayState.followMouse = item.checked;
         sendTrayAction("toggle-follow", item.checked);
       }
+    },
+    {
+      label: "停靠位置",
+      submenu: DOCK_OPTIONS.map((d) => ({
+        label: d.label,
+        type: "radio",
+        checked: trayState.dockPosition === d.id,
+        click: () => {
+          trayState.dockPosition = d.id;
+          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+            mainWindow.show();
+            trayState.visible = true;
+            startSystemTelemetry();
+            sendVisibilityState(true);
+          }
+          sendTrayAction("set-dock", d.id);
+        }
+      }))
     },
     {
       label: "配色芯片",
@@ -610,11 +721,21 @@ function rebuildTrayMenu() {
       }
     },
     {
+      label: "开机自动启动",
+      type: "checkbox",
+      checked: trayState.autoLaunch,
+      click: (item) => {
+        setAutoLaunchEnabled(item.checked);
+      }
+    },
+    {
       label: "重置位置",
       click: () => {
         if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
           mainWindow.show();
           trayState.visible = true;
+          startSystemTelemetry();
+          sendVisibilityState(true);
         }
         sendTrayAction("reset-position");
       }
@@ -625,6 +746,8 @@ function rebuildTrayMenu() {
         if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
           mainWindow.show();
           trayState.visible = true;
+          startSystemTelemetry();
+          sendVisibilityState(true);
         }
         sendTrayAction("cleanup-memory");
       }
@@ -671,8 +794,14 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      backgroundThrottling: false
+      backgroundThrottling: false,
+      spellcheck: false
     }
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: "deny" };
   });
 
   mainWindow.setAlwaysOnTop(true, "screen-saver");
@@ -683,6 +812,7 @@ function createWindow() {
     lastIgnoreState = null;
     setClickThrough(true);
     const initialStats = sampleSystemStats();
+    lastSentStats = { cpu: initialStats.cpu, mem: initialStats.mem };
     mainWindow.webContents.send("pet:system-stats", initialStats);
   });
 
@@ -700,6 +830,8 @@ function createTray() {
     if (!mainWindow.isVisible()) {
       mainWindow.show();
       trayState.visible = true;
+      startSystemTelemetry();
+      sendVisibilityState(true);
       if (trayState.alwaysOnTop) mainWindow.setAlwaysOnTop(true, "screen-saver");
       rebuildTrayMenu();
     } else {
@@ -712,6 +844,7 @@ function createTray() {
 function registerShortcuts() {
   globalShortcut.register("Alt+Shift+H", toggleWindowVisibility);
   globalShortcut.register("Alt+Shift+A", openAIChatFromSystem);
+  globalShortcut.register("Alt+Shift+Q", openClipboardAskFromSystem);
 }
 
 /* ============================================================================
@@ -726,7 +859,35 @@ ipcMain.on("pet:sync-tray", (_event, state) => {
   if (typeof state.followMouse === "boolean") trayState.followMouse = state.followMouse;
   if (typeof state.theme === "string") trayState.theme = state.theme;
   if (typeof state.panelVisible === "boolean") trayState.panelVisible = state.panelVisible;
+  if (typeof state.dockPosition === "string") trayState.dockPosition = state.dockPosition;
   rebuildTrayMenu();
+});
+
+ipcMain.handle("pet:get-auto-launch", () => ({
+  ok: true,
+  enabled: getAutoLaunchEnabled(),
+  supported: process.platform === "win32" || process.platform === "darwin"
+}));
+
+ipcMain.handle("pet:set-auto-launch", (_event, enabled) => ({
+  ok: true,
+  enabled: setAutoLaunchEnabled(enabled)
+}));
+
+ipcMain.handle("pet:read-clipboard", () => clipboard.readText() || "");
+
+ipcMain.handle("pet:write-clipboard", (_event, text) => {
+  clipboard.writeText(String(text || ""));
+  return true;
+});
+
+ipcMain.handle("pet:open-external", (_event, url) => {
+  const target = String(url || "");
+  if (/^https?:\/\//i.test(target)) {
+    shell.openExternal(target);
+    return true;
+  }
+  return false;
 });
 
 ipcMain.handle("pet:web-search", async (_event, payload) => {
@@ -887,6 +1048,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
+    trayState.autoLaunch = getAutoLaunchEnabled();
     createWindow();
     createTray();
     registerShortcuts();
@@ -901,10 +1063,7 @@ if (!gotLock) {
     globalShortcut.unregisterAll();
     llamaManager.cancelDownload();
     llamaManager.stopServer();
-    if (statsTimer) {
-      clearInterval(statsTimer);
-      statsTimer = null;
-    }
+    stopSystemTelemetry();
   });
 
   app.on("window-all-closed", () => {
