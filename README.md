@@ -22,6 +22,7 @@
   - **4 角落停靠与开机自启**：支持左上 / 右上 / 左下 / 右下四角一键停靠（顶部自动翻转气泡与弹窗、右上角自动避让控制面板），托盘与「机甲」页支持开机自动启动（Windows 便携版 `.exe` 与 macOS 原生 Login Items 均已适配）。
   - **macOS 跨平台适配**：隐藏 Dock 图标（`LSUIElement` / `app.dock.hide()`）、在所有桌面空间与全屏应用上方悬浮、菜单栏常驻、不出现在调度中心，快捷键自动映射为 `Option + Shift + H / A / Q`，内置引擎支持 Apple Silicon 统一内存（Metal）与 Intel Mac 识别。
   - **低占用自适应节能引擎**：V8 堆上限约束 + 禁用多余磁盘缓存 + 隐藏窗口彻底暂停渲染与系统采样 + DPR 限制 1.5 + 脏矩形局部清屏 + 批量 LED 像素渲染 + 分状态自适应限帧（活跃 45fps / 闲逛 30fps / 待机 24fps / 打盹 12fps）。
+  - **安全应用内检查更新**：启动时静默检查 GitHub Releases 最新版，托盘菜单与「机甲」页支持手动检查并带进度条下载新版到原程序同目录（自动打开文件夹高亮定位，不写自替换脚本、避免杀毒软件误报）。
 - **双引擎 AI 助手 + 三档智能联网**
   - **Markdown 渲染与实用交互**：轻量零依赖 Markdown 渲染（代码块、行内代码、粗斜体、列表、安全外链），代码块支持 **一键复制**；生成中显示独立 **■ 停止** 按钮。
   - **剪贴板快捷问答**：复制任意文本或报错后按 `Alt + Shift + Q`（或点弹窗 `📋`）即可一键翻译 / 解释 / 排错 / 总结。
@@ -86,6 +87,7 @@ Desktop-pet/
 ├─ electron/
 │  ├─ main.js              # Electron 透明置顶窗口、鼠标穿透、托盘、快捷键、系统监控、联网搜索与内存清理
 │  ├─ preload.js           # contextBridge 安全桥接 API
+│  ├─ updater.js           # 安全应用内检查更新与下载定位（GitHub Releases API）
 │  └─ llamaManager.js      # 内置 llama.cpp 硬件检测、ModelScope 下载与按需启停管理
 ├─ scripts/
 │  └─ gen-icon.js          # 纯 Node 生成 build/icon.ico

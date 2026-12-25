@@ -369,6 +369,7 @@
     }
 
     .tab-btn {
+      position: relative;
       appearance: none;
       border: none;
       background: transparent;
@@ -379,6 +380,37 @@
       border-radius: 7px;
       cursor: pointer;
       transition: all 0.15s ease;
+    }
+
+    .tab-dot {
+      position: absolute;
+      top: 4px;
+      right: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+    }
+
+    .update-notes {
+      max-height: 76px;
+      overflow-y: auto;
+      padding: 5px 7px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(248, 250, 252, 0.85);
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .update-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
     }
 
     .tab-btn:hover {
@@ -1348,7 +1380,7 @@
       <button type="button" class="tab-btn active" data-tab="actions" role="tab">动作</button>
       <button type="button" class="tab-btn" data-tab="todo" role="tab">待办</button>
       <button type="button" class="tab-btn" data-tab="reminder" role="tab">提醒</button>
-      <button type="button" class="tab-btn" data-tab="mecha" role="tab">机甲</button>
+      <button type="button" class="tab-btn" data-tab="mecha" role="tab">机甲<span class="tab-dot hidden" id="mecha-update-dot"></span></button>
     </div>
 
     <div class="panel-body">
@@ -1524,6 +1556,32 @@
           <input type="password" class="todo-input" id="tavily-key-input" placeholder="tvly-... 留空则用免费路由" autocomplete="off" />
         </label>
         <button type="button" class="action-btn primary" id="open-ai-btn">AI 对话</button>
+        <div id="update-section" class="builtin-box hidden">
+          <div class="panel-divider"></div>
+          <div class="panel-row" style="padding:0;">
+            <span class="section-label" style="margin:0;">版本更新 · <strong id="app-version-label" style="color:var(--text-main);">v0.4.0</strong></span>
+            <button type="button" class="mini-chip-btn" id="check-update-btn">检查更新</button>
+          </div>
+          <div class="mini-note" id="update-status-text">自动检测 GitHub 最新版（不自替换，防杀软误报）</div>
+          <div id="update-info-box" class="builtin-box hidden">
+            <div class="update-notes" id="update-notes"></div>
+            <div class="update-actions">
+              <button type="button" class="action-btn primary" id="download-update-btn">⬇ 下载新版</button>
+              <button type="button" class="action-btn" id="open-release-btn">发布页</button>
+            </div>
+          </div>
+          <div class="builtin-progress hidden" id="update-progress-wrap">
+            <div class="panel-row" style="padding:0;">
+              <span id="update-progress-text">下载中...</span>
+              <button type="button" class="link-btn" id="cancel-update-btn">取消</button>
+            </div>
+            <div class="builtin-bar-track"><div class="builtin-bar-fill" id="update-bar-fill"></div></div>
+          </div>
+          <div id="update-done-box" class="builtin-box hidden">
+            <div class="builtin-hw" id="update-done-text">已下载完成，关闭旧版后双击新版即可！</div>
+            <button type="button" class="action-btn" id="reveal-update-btn">📂 打开所在文件夹</button>
+          </div>
+        </div>
       </div>
     </div>
   </aside>
@@ -5911,6 +5969,191 @@
       };
 
       if (desktopBridge) {
+        // 安全应用内版本更新检查与下载（下载到同目录/Downloads 并自动打开文件夹定位，不写自替换脚本）
+        const updateSectionEl = document.getElementById("update-section");
+        const appVersionLabelEl = document.getElementById("app-version-label");
+        const mechaUpdateDotEl = document.getElementById("mecha-update-dot");
+        const checkUpdateBtnEl = document.getElementById("check-update-btn");
+        const updateStatusTextEl = document.getElementById("update-status-text");
+        const updateInfoBoxEl = document.getElementById("update-info-box");
+        const updateNotesEl = document.getElementById("update-notes");
+        const downloadUpdateBtnEl = document.getElementById("download-update-btn");
+        const openReleaseBtnEl = document.getElementById("open-release-btn");
+        const updateProgressWrapEl = document.getElementById("update-progress-wrap");
+        const updateProgressTextEl = document.getElementById("update-progress-text");
+        const cancelUpdateBtnEl = document.getElementById("cancel-update-btn");
+        const updateBarFillEl = document.getElementById("update-bar-fill");
+        const updateDoneBoxEl = document.getElementById("update-done-box");
+        const updateDoneTextEl = document.getElementById("update-done-text");
+        const revealUpdateBtnEl = document.getElementById("reveal-update-btn");
+
+        let latestUpdateInfo = null;
+        let isCheckingUpdate = false;
+        let isDownloadingUpdate = false;
+
+        if (updateSectionEl) updateSectionEl.classList.remove("hidden");
+        if (typeof desktopBridge.getAppVersion === "function" && appVersionLabelEl) {
+          desktopBridge.getAppVersion().then((ver) => {
+            if (ver) appVersionLabelEl.textContent = `v${String(ver).replace(/^[vV]/, "")}`;
+          }).catch(() => {});
+        }
+
+        const applyUpdateInfo = (res, { silent = false } = {}) => {
+          if (!res || !res.ok) {
+            if (!silent && updateStatusTextEl) {
+              updateStatusTextEl.textContent = (res && res.error) || "检查更新失败，请稍后重试";
+            }
+            return;
+          }
+          if (appVersionLabelEl && res.currentVersion) {
+            appVersionLabelEl.textContent = `v${res.currentVersion}`;
+          }
+          if (res.hasUpdate) {
+            latestUpdateInfo = res;
+            if (mechaUpdateDotEl) mechaUpdateDotEl.classList.remove("hidden");
+            if (updateStatusTextEl) {
+              updateStatusTextEl.textContent = `发现新版本 v${res.latestVersion}（当前 v${res.currentVersion}）`;
+            }
+            if (updateNotesEl) {
+              updateNotesEl.textContent = res.releaseNotes || `发布标题：${res.releaseName || "v" + res.latestVersion}`;
+            }
+            if (downloadUpdateBtnEl) {
+              if (res.asset) {
+                const mb = res.asset.size ? ` (${Math.round(res.asset.size / 1048576)}MB)` : "";
+                downloadUpdateBtnEl.textContent = `⬇ 下载新版${mb}`;
+              } else {
+                downloadUpdateBtnEl.textContent = "🌐 前往下载页";
+              }
+            }
+            if (updateInfoBoxEl) updateInfoBoxEl.classList.remove("hidden");
+            if (updateDoneBoxEl) updateDoneBoxEl.classList.add("hidden");
+            if (silent) {
+              effects.say(`发现新版本 v${res.latestVersion} ✨ 右键「机甲」页下载`, 4.2);
+            }
+          } else {
+            latestUpdateInfo = null;
+            if (mechaUpdateDotEl) mechaUpdateDotEl.classList.add("hidden");
+            if (updateInfoBoxEl) updateInfoBoxEl.classList.add("hidden");
+            if (updateStatusTextEl) {
+              updateStatusTextEl.textContent = res.noReleaseYet
+                ? "暂未检测到正式 Release，当前为开发版"
+                : `已是最新版本 v${res.currentVersion}`;
+            }
+          }
+        };
+
+        const runUpdateCheck = async (silent = false) => {
+          if (isCheckingUpdate || typeof desktopBridge.checkUpdate !== "function") return;
+          isCheckingUpdate = true;
+          if (checkUpdateBtnEl) {
+            checkUpdateBtnEl.disabled = true;
+            checkUpdateBtnEl.textContent = "检查中...";
+          }
+          if (!silent && updateStatusTextEl) {
+            updateStatusTextEl.textContent = "正在连接 GitHub 检查更新...";
+          }
+          try {
+            const res = await desktopBridge.checkUpdate();
+            applyUpdateInfo(res, { silent });
+          } catch (_) {
+            if (!silent && updateStatusTextEl) updateStatusTextEl.textContent = "检查更新异常，请稍后重试";
+          } finally {
+            isCheckingUpdate = false;
+            if (checkUpdateBtnEl) {
+              checkUpdateBtnEl.disabled = false;
+              checkUpdateBtnEl.textContent = "检查更新";
+            }
+          }
+        };
+
+        const startUpdateDownload = async () => {
+          if (!latestUpdateInfo || isDownloadingUpdate) return;
+          if (!latestUpdateInfo.asset) {
+            if (typeof desktopBridge.openExternal === "function" && latestUpdateInfo.htmlUrl) {
+              desktopBridge.openExternal(latestUpdateInfo.htmlUrl);
+            }
+            return;
+          }
+          if (typeof desktopBridge.downloadUpdate !== "function") return;
+          isDownloadingUpdate = true;
+          if (downloadUpdateBtnEl) downloadUpdateBtnEl.disabled = true;
+          if (updateDoneBoxEl) updateDoneBoxEl.classList.add("hidden");
+          if (updateProgressWrapEl) updateProgressWrapEl.classList.remove("hidden");
+          if (updateProgressTextEl) updateProgressTextEl.textContent = "准备下载...";
+          if (updateBarFillEl) updateBarFillEl.style.width = "0%";
+          try {
+            const res = await desktopBridge.downloadUpdate(latestUpdateInfo.asset);
+            if (res && res.ok) {
+              if (updateDoneTextEl) {
+                updateDoneTextEl.textContent = `已下载「${res.fileName || "新版"}」，关闭旧版后双击新版即可！`;
+              }
+              if (updateDoneBoxEl) updateDoneBoxEl.classList.remove("hidden");
+              if (updateStatusTextEl) updateStatusTextEl.textContent = "新版下载完成，已自动定位文件夹";
+              fsm.recordInteraction();
+              fsm.transition("happy", { force: true, silent: true });
+              effects.say("新版已就绪，打开文件夹双击即可 ✨", 3.8);
+              sound.playTodoDone();
+            } else if (res && res.cancelled) {
+              if (updateStatusTextEl) updateStatusTextEl.textContent = "已取消下载";
+            } else if (updateStatusTextEl) {
+              updateStatusTextEl.textContent = (res && res.error) || "下载失败，可点发布页手动下载";
+            }
+          } catch (_) {
+            if (updateStatusTextEl) updateStatusTextEl.textContent = "下载异常，可点发布页手动下载";
+          } finally {
+            isDownloadingUpdate = false;
+            if (downloadUpdateBtnEl) downloadUpdateBtnEl.disabled = false;
+            if (updateProgressWrapEl) updateProgressWrapEl.classList.add("hidden");
+          }
+        };
+
+        if (typeof desktopBridge.onUpdateProgress === "function") {
+          desktopBridge.onUpdateProgress((p) => {
+            if (!p) return;
+            if (p.state === "downloading") {
+              if (updateProgressWrapEl) updateProgressWrapEl.classList.remove("hidden");
+              if (updateBarFillEl) updateBarFillEl.style.width = `${p.percent || 0}%`;
+              if (updateProgressTextEl) {
+                const totalTxt = p.totalMB > 0 ? `/${p.totalMB}MB` : "MB";
+                updateProgressTextEl.textContent = `下载 ${p.percent || 0}% · ${p.downloadedMB || 0}${totalTxt} · ${p.speedMBs || 0}MB/s`;
+              }
+            } else if (p.state === "done" || p.state === "cancelled" || p.state === "error") {
+              if (updateProgressWrapEl) updateProgressWrapEl.classList.add("hidden");
+            }
+          });
+        }
+
+        if (checkUpdateBtnEl) {
+          checkUpdateBtnEl.addEventListener("click", () => {
+            sound.playClick();
+            runUpdateCheck(false);
+          });
+        }
+        if (downloadUpdateBtnEl) {
+          downloadUpdateBtnEl.addEventListener("click", () => {
+            sound.playClick();
+            startUpdateDownload();
+          });
+        }
+        if (openReleaseBtnEl) {
+          openReleaseBtnEl.addEventListener("click", () => {
+            sound.playClick();
+            const url = (latestUpdateInfo && latestUpdateInfo.htmlUrl) || "https://github.com/mutesniper/desktop-pet/releases";
+            if (typeof desktopBridge.openExternal === "function") desktopBridge.openExternal(url);
+          });
+        }
+        if (cancelUpdateBtnEl) {
+          cancelUpdateBtnEl.addEventListener("click", () => {
+            if (typeof desktopBridge.cancelUpdateDownload === "function") desktopBridge.cancelUpdateDownload();
+          });
+        }
+        if (revealUpdateBtnEl) {
+          revealUpdateBtnEl.addEventListener("click", () => {
+            sound.playClick();
+            if (typeof desktopBridge.revealUpdateFile === "function") desktopBridge.revealUpdateFile();
+          });
+        }
+
         // 动态透明区域鼠标穿透
         window.addEventListener("mousemove", (e) => {
           lastCursorX = e.clientX;
@@ -5963,6 +6206,16 @@
               break;
             case "cleanup-memory":
               runMemoryCleanup();
+              break;
+            case "check-update": {
+              setPanelVisible(true);
+              const mechaTabBtn = document.querySelector('.tab-btn[data-tab="mecha"]');
+              if (mechaTabBtn) mechaTabBtn.click();
+              runUpdateCheck(false);
+              break;
+            }
+            case "update-available":
+              applyUpdateInfo(action.payload, { silent: true });
               break;
           }
         });

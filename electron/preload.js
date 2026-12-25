@@ -60,5 +60,14 @@ contextBridge.exposeInMainWorld("ElectronPetBridge", {
   onVisibilityChange: (callback) => {
     if (typeof callback !== "function") return;
     ipcRenderer.on("pet:visibility", (_event, payload) => callback(payload));
+  },
+  getAppVersion: () => ipcRenderer.invoke("pet:get-app-version"),
+  checkUpdate: () => ipcRenderer.invoke("pet:update-check"),
+  downloadUpdate: (asset) => ipcRenderer.invoke("pet:update-download", asset || null),
+  cancelUpdateDownload: () => ipcRenderer.invoke("pet:update-cancel"),
+  revealUpdateFile: () => ipcRenderer.invoke("pet:update-reveal"),
+  onUpdateProgress: (callback) => {
+    if (typeof callback !== "function") return;
+    ipcRenderer.on("pet:update-progress", (_event, progress) => callback(progress));
   }
 });

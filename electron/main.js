@@ -18,6 +18,7 @@ const {
   shell
 } = require("electron");
 const { LlamaManager } = require("./llamaManager");
+const { AppUpdater } = require("./updater");
 
 const IS_MAC = process.platform === "darwin";
 const IS_WIN = process.platform === "win32";
@@ -31,6 +32,8 @@ let mainWindow = null;
 let tray = null;
 let statsTimer = null;
 const llamaManager = new LlamaManager();
+const appUpdater = new AppUpdater();
+let startupUpdateChecked = false;
 let lastCpuTimes = null;
 let lastIgnoreState = null;
 let lastSentStats = { cpu: -1, mem: -1 };
@@ -764,6 +767,18 @@ function rebuildTrayMenu() {
         sendTrayAction("cleanup-memory");
       }
     },
+    {
+      label: "🔄 检查更新",
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+          mainWindow.show();
+          trayState.visible = true;
+          startSystemTelemetry();
+          sendVisibilityState(true);
+        }
+        sendTrayAction("check-update");
+      }
+    },
     { type: "separator" },
     {
       label: "退出 Neon Bot",
@@ -836,6 +851,17 @@ function createWindow() {
     const initialStats = sampleSystemStats();
     lastSentStats = { cpu: initialStats.cpu, mem: initialStats.mem };
     mainWindow.webContents.send("pet:system-stats", initialStats);
+
+    if (!startupUpdateChecked) {
+      startupUpdateChecked = true;
+      setTimeout(async () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        const res = await appUpdater.checkForUpdates();
+        if (res && res.ok && res.hasUpdate && mainWindow && !mainWindow.isDestroyed()) {
+          sendTrayAction("update-available", res);
+        }
+      }, 6000);
+    }
   });
 
   mainWindow.on("closed", () => {
@@ -950,6 +976,29 @@ ipcMain.handle("pet:builtin-ensure", async (_event, modelId) => {
 
 ipcMain.handle("pet:builtin-stop", () => {
   return llamaManager.stopServer();
+});
+
+// 安全应用内更新检查与下载（不自替换，防杀软误报）
+ipcMain.handle("pet:get-app-version", () => app.getVersion());
+
+ipcMain.handle("pet:update-check", async () => {
+  return await appUpdater.checkForUpdates();
+});
+
+ipcMain.handle("pet:update-download", async (_event, asset) => {
+  return await appUpdater.downloadUpdate(asset, (progress) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("pet:update-progress", progress);
+    }
+  });
+});
+
+ipcMain.handle("pet:update-cancel", () => {
+  return appUpdater.cancelDownload();
+});
+
+ipcMain.handle("pet:update-reveal", () => {
+  return appUpdater.revealLastDownload();
 });
 
 /* ============================================================================
@@ -1088,6 +1137,7 @@ if (!gotLock) {
     globalShortcut.unregisterAll();
     llamaManager.cancelDownload();
     llamaManager.stopServer();
+    appUpdater.cancelDownload();
     stopSystemTelemetry();
   });
 
