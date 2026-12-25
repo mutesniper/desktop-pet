@@ -34,10 +34,9 @@
 
 ## 快速开始
 
-### 1. 直接使用（Windows 便携版 / macOS Apple Silicon）
-从本仓库 **Releases** 页面下载对应平台安装包：
-- **Windows**：下载 `NeonBot-0.4.0-Portable.exe`，双击即可悬浮使用（未签名个人 `.exe` 首次弹出 SmartScreen 提示时点「更多信息 → 仍要运行」）。
-- **macOS（Apple Silicon）**：下载 `NeonBot-0.4.0-arm64.dmg`（或按下方命令本地构建）；首次打开如遇 Gatekeeper 提示「已损坏 / 无法验证开发者」，执行 `xattr -cr /Applications/NeonBot.app` 即可放行。
+### 1. 直接使用（Windows 便携版 / macOS 本地构建）
+- **Windows**：从本仓库 **Releases** 页面下载 `NeonBot-0.4.0-Portable.exe`，双击即可悬浮使用（未签名个人 `.exe` 首次弹出 SmartScreen 提示时点「更多信息 → 仍要运行」）。
+- **macOS（Apple Silicon）**：克隆仓库后在本地执行 `npm install && npm run build:mac` 构建 `.dmg`（见下方步骤）；首次打开如遇 Gatekeeper 提示「已损坏 / 无法验证开发者」，执行 `xattr -cr /Applications/NeonBot.app` 即可放行。
 
 ### 2. 纯网页版体验
 直接双击根目录下的 `index.html`（无透明桌面壳、系统级 CPU/内存与免跨域联网搜索，其余互动/换肤/待办/提醒/本机 Ollama 对话均可体验）。
@@ -84,8 +83,6 @@ npm run build:linux   # 输出 dist/NeonBot-0.4.0.AppImage（Linux 上运行）
 
 ```text
 Desktop-pet/
-├─ .github/
-│  └─ workflows/release.yml # GitHub Actions 双端自动构建发布（Windows .exe + macOS .dmg）
 ├─ index.html              # 单文件渲染层、物理、FSM、UI、AI 对话前端（零外部依赖）
 ├─ electron/
 │  ├─ main.js              # Electron 透明置顶窗口、鼠标穿透、托盘、快捷键、系统监控、联网搜索与内存清理

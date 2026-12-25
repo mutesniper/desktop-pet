@@ -41,7 +41,7 @@ Download `NeonBot-0.4.0-Portable.exe` from **Releases** and double-click to floa
 > Note: On first run, Windows SmartScreen may warn for an unsigned personal `.exe`. Click **More info → Run anyway**.
 
 ### 2. macOS (Apple Silicon)
-Download `NeonBot-0.4.0-arm64.dmg` from **Releases** (built automatically via GitHub Actions), or build natively on your Mac in 2 minutes:
+Build and run natively on your Mac in 2 minutes:
 
 ```bash
 git clone https://github.com/mutesniper/desktop-pet.git
@@ -98,8 +98,6 @@ npm run build:linux   # dist/NeonBot-0.4.0.AppImage (run on Linux)
 
 ```text
 Desktop-pet/
-├─ .github/
-│  └─ workflows/release.yml # GitHub Actions CI for Windows (.exe) & macOS (.dmg/.zip) releases
 ├─ index.html              # Single-file renderer, physics, FSM, UI, Markdown & AI chat (zero external deps)
 ├─ assets/
 │  ├─ demo.gif             # 1:1 256-color demo animation (Chinese)
