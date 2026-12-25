@@ -1,8 +1,10 @@
 # Neon Bot — 桌面赛博小宠物 & 本地 AI 助手
 
+**简体中文** | [English](README.en.md)
+
 ![Neon Bot 演示](assets/demo.gif)
 
-一只悬浮在 Windows 桌面上的霓虹机甲小机器人：纯代码 Canvas 2D 程序化绘制，零外部前端依赖，基于 Electron 透明置顶覆盖层（动态鼠标穿透），内置轻效率工具、系统状态联动、一键内存清理，并支持 **本机 Ollama / 内置离线 `llama.cpp` 双引擎 AI 对话** 与 **智能联网检索**。
+一只悬浮在桌面（**Windows / macOS**）上的霓虹机甲小机器人：纯代码 Canvas 2D 程序化绘制，零外部前端依赖，基于 Electron 透明置顶覆盖层（动态鼠标穿透），内置轻效率工具、系统状态联动、一键内存清理，并支持 **本机 Ollama / 内置离线 `llama.cpp` 双引擎 AI 对话** 与 **智能联网检索**。
 
 ## 核心特性
 
@@ -17,7 +19,8 @@
   - **零依赖机甲电子音效**：原生 Web Audio API 实时合成，支持一键静音。
   - **系统状态实时联动**：桌面端每 2 秒采集真实 Windows CPU / 内存占用，配合 Battery API 读取电量；高负载发红冒汗提醒、低电量琥珀闪灯。
   - **安全一键清理内存**：卸载当前常驻 AI 模型（内置 `llama-server` / Ollama `/api/ps`）+ 清理 Electron 缓存 + 调用 Windows `EmptyWorkingSet` 整理工作集（不杀进程、无需管理员）。
-  - **4 角落停靠与开机自启**：支持左上 / 右上 / 左下 / 右下四角一键停靠（顶部自动翻转气泡与弹窗、右上角自动避让控制面板），托盘与「机甲」页支持 Windows 开机自动启动（兼容便携版 `.exe`）。
+  - **4 角落停靠与开机自启**：支持左上 / 右上 / 左下 / 右下四角一键停靠（顶部自动翻转气泡与弹窗、右上角自动避让控制面板），托盘与「机甲」页支持开机自动启动（Windows 便携版 `.exe` 与 macOS 原生 Login Items 均已适配）。
+  - **macOS 跨平台适配**：隐藏 Dock 图标（`LSUIElement` / `app.dock.hide()`）、在所有桌面空间与全屏应用上方悬浮、菜单栏常驻、不出现在调度中心，快捷键自动映射为 `Option + Shift + H / A / Q`，内置引擎支持 Apple Silicon 统一内存（Metal）与 Intel Mac 识别。
   - **低占用自适应节能引擎**：V8 堆上限约束 + 禁用多余磁盘缓存 + 隐藏窗口彻底暂停渲染与系统采样 + DPR 限制 1.5 + 脏矩形局部清屏 + 批量 LED 像素渲染 + 分状态自适应限帧（活跃 45fps / 闲逛 30fps / 待机 24fps / 打盹 12fps）。
 - **双引擎 AI 助手 + 三档智能联网**
   - **Markdown 渲染与实用交互**：轻量零依赖 Markdown 渲染（代码块、行内代码、粗斜体、列表、安全外链），代码块支持 **一键复制**；生成中显示独立 **■ 停止** 按钮。
@@ -45,29 +48,32 @@
 | 双击机器人 | 唤出 / 收起 AI 对话浮窗 |
 | 按住拖拽（≥ 5px） | 拎起晃动；快速甩出松手触发撞墙反弹与眩晕 |
 | 右键机器人 | 展开 / 收起右上角控制面板（动作 / 待办 / 提醒 / 机甲） |
-| `Alt + Shift + H` | 全局显示 / 隐藏挂件 |
-| `Alt + Shift + A` | 全局唤出 AI 对话 |
-| `Alt + Shift + Q` | 剪贴板快捷问答（翻译 / 解释 / 排错 / 总结） |
+| `Alt + Shift + H`（macOS：`Option + Shift + H`） | 全局显示 / 隐藏挂件 |
+| `Alt + Shift + A`（macOS：`Option + Shift + A`） | 全局唤出 AI 对话 |
+| `Alt + Shift + Q`（macOS：`Option + Shift + Q`） | 剪贴板快捷问答（翻译 / 解释 / 排错 / 总结） |
 | `Esc` / 点击空白 | 收起 AI 对话浮窗 |
 | 右键系统托盘图标 | 显隐、AI 对话、剪贴板问答、追随鼠标、停靠位置、换肤、面板显隐、置顶、开机自启、重置位置、一键清理内存、退出 |
 
 ## 本地开发与打包
 
-环境要求：Windows + Node.js（推荐 v20+）。
+环境要求：Node.js（推荐 v20+）。
 
-```powershell
+```bash
 # 1. 安装依赖（Electron 38.8.6 + electron-builder）
 npm install
 
 # 2. 准备内置离线引擎二进制（仅开发内置模式或打包时需要）
-#    从 ggml-org/llama.cpp Releases 下载 win-vulkan-x64 zip，
-#    将 llama-server.exe 与全部 *.dll 解压放入 vendor/llama-server/
+#    - Windows：从 ggml-org/llama.cpp Releases 下载 win-vulkan-x64 zip，
+#      将 llama-server.exe 与全部 *.dll 解压放入 vendor/llama-server/
+#    - macOS：下载 macos-arm64/x64 压缩包，将 llama-server 与 dylib 放入 vendor/llama-server/
 
-# 3. 启动桌面挂件开发调试（或双击 start-pet.bat）
+# 3. 启动桌面挂件开发调试（Windows 也可双击 start-pet.bat）
 npm start
 
-# 4. 生成图标并打包 Windows 便携单文件 exe（输出至 dist/NeonBot-0.4.0-Portable.exe）
-npm run build
+# 4. 生成跨平台图标（icon.ico + icon.png）并按平台打包
+npm run build:win     # 输出 dist/NeonBot-0.4.0-Portable.exe（Windows 上运行）
+npm run build:mac     # 输出 dist/NeonBot-0.4.0-<arch>.dmg/.zip（macOS 上运行）
+npm run build:linux   # 输出 dist/NeonBot-0.4.0.AppImage（Linux 上运行）
 ```
 
 > 若仅在本机配合 Ollama 使用：先设置用户级环境变量 `OLLAMA_ORIGINS=*`（允许本地页面请求 `http://localhost:11434`）并推荐 `OLLAMA_KEEP_ALIVE=2m`（2 分钟自动释放显存），重启 Ollama 后即可自动连接。
@@ -84,8 +90,12 @@ Desktop-pet/
 ├─ scripts/
 │  └─ gen-icon.js          # 纯 Node 生成 build/icon.ico
 ├─ build/
-│  └─ icon.ico             # 应用图标
+│  ├─ icon.ico             # Windows 应用图标 (256×256)
+│  └─ icon.png             # macOS / Linux 应用图标 (512×512)
+├─ assets/
+│  └─ demo.gif             # 1:1 256 色演示动图
 ├─ start-pet.bat           # Windows 双击无黑框开发启动脚本
 ├─ package.json
-└─ .gitignore              # 已忽略 node_modules/、vendor/、dist/
+├─ README.md               # 中文说明文档
+└─ README.en.md            # 英文说明文档
 ```

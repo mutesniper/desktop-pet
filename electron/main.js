@@ -19,6 +19,10 @@ const {
 } = require("electron");
 const { LlamaManager } = require("./llamaManager");
 
+const IS_MAC = process.platform === "darwin";
+const IS_WIN = process.platform === "win32";
+const MOD_LABEL = IS_MAC ? "Option" : "Alt";
+
 // 启动期内存优化：限制 V8 老生代堆上限并禁用多余 HTTP 磁盘缓存
 app.commandLine.appendSwitch("js-flags", "--max-old-space-size=128");
 app.commandLine.appendSwitch("disable-http-cache");
@@ -536,6 +540,7 @@ async function performWebSearch(rawQuery, options = {}) {
  * 4. 窗口管理、鼠标穿透、开机自启、托盘菜单与全局快捷键
  * ============================================================================ */
 function getLoginItemConfig() {
+  if (IS_MAC) return {};
   const execPath = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
   if (app.isPackaged) {
     return { path: execPath, args: [] };
@@ -544,21 +549,26 @@ function getLoginItemConfig() {
 }
 
 function getAutoLaunchEnabled() {
-  if (process.platform !== "win32" && process.platform !== "darwin") return false;
+  if (!IS_WIN && !IS_MAC) return false;
   try {
-    return Boolean(app.getLoginItemSettings(getLoginItemConfig()).openAtLogin);
+    const settings = IS_MAC ? app.getLoginItemSettings() : app.getLoginItemSettings(getLoginItemConfig());
+    return Boolean(settings && settings.openAtLogin);
   } catch (_) {
     return false;
   }
 }
 
 function setAutoLaunchEnabled(enabled) {
-  if (process.platform !== "win32" && process.platform !== "darwin") return false;
+  if (!IS_WIN && !IS_MAC) return false;
   try {
-    app.setLoginItemSettings({
-      openAtLogin: Boolean(enabled),
-      ...getLoginItemConfig()
-    });
+    if (IS_MAC) {
+      app.setLoginItemSettings({ openAtLogin: Boolean(enabled) });
+    } else {
+      app.setLoginItemSettings({
+        openAtLogin: Boolean(enabled),
+        ...getLoginItemConfig()
+      });
+    }
   } catch (_) {}
   trayState.autoLaunch = getAutoLaunchEnabled();
   rebuildTrayMenu();
@@ -622,6 +632,7 @@ function openAIChatFromSystem() {
     mainWindow.setAlwaysOnTop(true, "screen-saver");
   }
   setClickThrough(false);
+  if (IS_MAC) app.focus({ steal: true });
   mainWindow.focus();
   sendTrayAction("open-ai");
   rebuildTrayMenu();
@@ -640,6 +651,7 @@ function openClipboardAskFromSystem() {
     mainWindow.setAlwaysOnTop(true, "screen-saver");
   }
   setClickThrough(false);
+  if (IS_MAC) app.focus({ steal: true });
   mainWindow.focus();
   sendTrayAction("clipboard-ask", { text });
   rebuildTrayMenu();
@@ -649,15 +661,15 @@ function rebuildTrayMenu() {
   if (!tray) return;
   const menu = Menu.buildFromTemplate([
     {
-      label: trayState.visible ? "隐藏挂件 (Alt+Shift+H)" : "显示挂件 (Alt+Shift+H)",
+      label: trayState.visible ? `隐藏挂件 (${MOD_LABEL}+Shift+H)` : `显示挂件 (${MOD_LABEL}+Shift+H)`,
       click: toggleWindowVisibility
     },
     {
-      label: "打开 AI 对话 (Alt+Shift+A)",
+      label: `打开 AI 对话 (${MOD_LABEL}+Shift+A)`,
       click: openAIChatFromSystem
     },
     {
-      label: "📋 剪贴板快捷问答 (Alt+Shift+Q)",
+      label: `📋 剪贴板快捷问答 (${MOD_LABEL}+Shift+Q)`,
       click: openClipboardAskFromSystem
     },
     { type: "separator" },
@@ -771,7 +783,7 @@ function fitWindowToWorkArea() {
 
 function createWindow() {
   const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
-  mainWindow = new BrowserWindow({
+  const winOptions = {
     x,
     y,
     width,
@@ -786,7 +798,6 @@ function createWindow() {
     maximizable: false,
     hasShadow: false,
     roundedCorners: false,
-    backgroundMaterial: "none",
     autoHideMenuBar: true,
     focusable: true,
     backgroundColor: "#00000000",
@@ -797,7 +808,15 @@ function createWindow() {
       backgroundThrottling: false,
       spellcheck: false
     }
-  });
+  };
+  if (IS_WIN) {
+    winOptions.backgroundMaterial = "none";
+  }
+  if (IS_MAC) {
+    winOptions.hiddenInMissionControl = true;
+  }
+
+  mainWindow = new BrowserWindow(winOptions);
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
@@ -805,6 +824,9 @@ function createWindow() {
   });
 
   mainWindow.setAlwaysOnTop(true, "screen-saver");
+  if (IS_MAC) {
+    mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  }
   setClickThrough(true);
   mainWindow.loadFile(path.join(__dirname, "..", "index.html"));
 
@@ -825,19 +847,21 @@ function createTray() {
   const icon = createRobotTrayIcon();
   tray = new Tray(icon);
   tray.setToolTip("Neon Bot 桌面小宠物");
-  tray.on("click", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (!mainWindow.isVisible()) {
-      mainWindow.show();
-      trayState.visible = true;
-      startSystemTelemetry();
-      sendVisibilityState(true);
-      if (trayState.alwaysOnTop) mainWindow.setAlwaysOnTop(true, "screen-saver");
-      rebuildTrayMenu();
-    } else {
-      sendTrayAction("toggle-panel");
-    }
-  });
+  if (!IS_MAC) {
+    tray.on("click", () => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (!mainWindow.isVisible()) {
+        mainWindow.show();
+        trayState.visible = true;
+        startSystemTelemetry();
+        sendVisibilityState(true);
+        if (trayState.alwaysOnTop) mainWindow.setAlwaysOnTop(true, "screen-saver");
+        rebuildTrayMenu();
+      } else {
+        sendTrayAction("toggle-panel");
+      }
+    });
+  }
   rebuildTrayMenu();
 }
 
@@ -1047,6 +1071,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    if (IS_MAC && app.dock) app.dock.hide();
     Menu.setApplicationMenu(null);
     trayState.autoLaunch = getAutoLaunchEnabled();
     createWindow();

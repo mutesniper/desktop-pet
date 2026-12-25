@@ -1448,7 +1448,7 @@
         </div>
         <div class="panel-row hidden" id="auto-launch-row">
           <span>开机自启</span>
-          <label class="switch" title="Windows 登录时自动启动 Neon Bot">
+          <label class="switch" title="登录系统时自动启动 Neon Bot">
             <input type="checkbox" id="auto-launch-toggle" />
             <span class="slider"></span>
           </label>
@@ -5126,8 +5126,9 @@
           this.open();
           const trimmed = String(text || "").trim();
           if (!trimmed) {
+            const modKey = this.desktopBridge && this.desktopBridge.platform === "darwin" ? "Option" : "Alt";
             this.clearClipBar();
-            this.appendMessage("info", "剪贴板里暂时没有文本内容，先复制一段文字再按 Alt+Shift+Q 或点 📋 试试~");
+            this.appendMessage("info", `剪贴板里暂时没有文本内容，先复制一段文字再按 ${modKey}+Shift+Q 或点 📋 试试~`);
             return;
           }
           const truncated = trimmed.length > 3000;
@@ -5569,6 +5570,11 @@
        * ====================================================================== */
       const desktopBridge =
         window.ElectronPetBridge && window.ElectronPetBridge.isDesktop ? window.ElectronPetBridge : null;
+      const isMacPlatform = Boolean(desktopBridge && desktopBridge.platform === "darwin");
+      const clipBtnEl = document.getElementById("ai-clip-btn");
+      if (clipBtnEl && isMacPlatform) {
+        clipBtnEl.title = "剪贴板快捷问答 (Option+Shift+Q)";
+      }
 
       try {
         const savedScale = parseFloat(localStorage.getItem("neon_pet_scale"));

@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("ElectronPetBridge", {
   isDesktop: true,
+  platform: process.platform,
   setIgnoreMouseEvents: (ignore) => {
     ipcRenderer.send("pet:set-ignore-mouse", Boolean(ignore));
   },

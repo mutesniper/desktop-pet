@@ -61,10 +61,11 @@ class LlamaManager {
   }
 
   getBinaryPath() {
+    const binName = process.platform === "win32" ? "llama-server.exe" : "llama-server";
     if (app.isPackaged) {
-      return path.join(process.resourcesPath, "llama-server", "llama-server.exe");
+      return path.join(process.resourcesPath, "llama-server", binName);
     }
-    return path.join(__dirname, "..", "vendor", "llama-server", "llama-server.exe");
+    return path.join(__dirname, "..", "vendor", "llama-server", binName);
   }
 
   findModel(modelId) {
@@ -130,7 +131,7 @@ class LlamaManager {
       }
     }
 
-    // 2) 回退 PowerShell Win32_VideoController
+    // 2) 回退平台专属显卡检测（Windows PowerShell / macOS Metal & Intel）
     if (!gpuName && process.platform === "win32") {
       const psOut = await this.execFileAsync(
         "powershell.exe",
@@ -149,6 +150,16 @@ class LlamaManager {
             vramGB = Math.round((Number(info.AdapterRAM) / 1073741824) * 10) / 10;
           }
         } catch (_) {}
+      }
+    } else if (!gpuName && process.platform === "darwin") {
+      const brand = await this.execFileAsync("sysctl", ["-n", "machdep.cpu.brand_string"], 2500);
+      if (process.arch === "arm64" || /Apple/i.test(brand)) {
+        gpuName = brand || "Apple Silicon (Metal)";
+        vramGB = Math.round(ramGB * 0.7 * 10) / 10;
+      } else {
+        const spOut = await this.execFileAsync("system_profiler", ["SPDisplaysDataType"], 4500);
+        const m = spOut.match(/Chipset Model:\s*(.+)/i);
+        gpuName = m && m[1] ? m[1].trim() : (brand || "Mac GPU");
       }
     }
 
@@ -423,7 +434,12 @@ class LlamaManager {
 
     const binary = this.getBinaryPath();
     if (!fs.existsSync(binary)) {
-      return { ok: false, error: "未找到内置 llama-server.exe 组件" };
+      return { ok: false, error: `未找到内置 ${path.basename(binary)} 组件` };
+    }
+    if (process.platform !== "win32") {
+      try {
+        fs.chmodSync(binary, 0o755);
+      } catch (_) {}
     }
 
     if (!this.isModelDownloaded(model.id)) {

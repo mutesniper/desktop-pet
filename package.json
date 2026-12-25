@@ -1,12 +1,15 @@
 {
   "name": "neon-desktop-pet",
   "version": "0.4.0",
-  "description": "Neon Bot - Windows 透明置顶桌面小宠物 + 本地/内置离线 AI 助手",
+  "description": "Neon Bot - 跨平台透明置顶桌面小宠物 + 本地/内置离线 AI 助手 (Windows / macOS)",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
     "build:icon": "node scripts/gen-icon.js",
-    "build": "node scripts/gen-icon.js && electron-builder --win portable"
+    "build": "node scripts/gen-icon.js && electron-builder --win portable",
+    "build:win": "node scripts/gen-icon.js && electron-builder --win portable",
+    "build:mac": "node scripts/gen-icon.js && electron-builder --mac dmg zip",
+    "build:linux": "node scripts/gen-icon.js && electron-builder --linux AppImage"
   },
   "devDependencies": {
     "electron": "^38.8.6",
@@ -34,6 +37,25 @@
     },
     "portable": {
       "artifactName": "NeonBot-${version}-Portable.exe"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "artifactName": "NeonBot-${version}-${arch}.${ext}",
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Utility"
     }
   }
 }

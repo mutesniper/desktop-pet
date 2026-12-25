@@ -171,8 +171,13 @@ function buildIcoFromPng(pngBuf, size = 256) {
 
 const outDir = path.join(__dirname, "..", "build");
 fs.mkdirSync(outDir, { recursive: true });
-const png = generateRobotPng(256);
-const ico = buildIcoFromPng(png, 256);
+const png256 = generateRobotPng(256);
+const ico = buildIcoFromPng(png256, 256);
 const icoPath = path.join(outDir, "icon.ico");
 fs.writeFileSync(icoPath, ico);
 console.log(`Generated ${icoPath} (${ico.length} bytes)`);
+
+const png512 = generateRobotPng(512);
+const pngPath = path.join(outDir, "icon.png");
+fs.writeFileSync(pngPath, png512);
+console.log(`Generated ${pngPath} (${png512.length} bytes)`);
