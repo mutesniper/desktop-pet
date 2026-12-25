@@ -10,26 +10,26 @@ on:
         description: "Release tag to attach assets to (e.g. v0.4.0)"
         required: true
         default: "v0.4.0"
+      platform:
+        description: "Platform to build (all / win / mac)"
+        required: true
+        type: choice
+        default: "all"
+        options:
+          - all
+          - win
+          - mac
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build (${{ matrix.os_key }})
-    runs-on: ${{ matrix.runner }}
+  build_win:
+    name: Build (win)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'win' }}
+    runs-on: windows-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os_key: win
-            runner: windows-latest
-            build_cmd: npm run build:win
-          - os_key: mac
-            runner: macos-latest
-            build_cmd: npm run build:mac
 
     steps:
       - name: Checkout repository
@@ -48,7 +48,7 @@ jobs:
         id: download_llama
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OS_KEY: ${{ matrix.os_key }}
+          OS_KEY: win
         run: |
           node -e '
             const fs = require("fs");
@@ -96,7 +96,6 @@ jobs:
           '
 
       - name: Extract llama-server (Windows)
-        if: matrix.os_key == 'win'
         shell: pwsh
         run: |
           $archive = "${{ steps.download_llama.outputs.archive }}"
@@ -114,8 +113,88 @@ jobs:
           }
           Get-ChildItem "vendor/llama-server" | Select-Object Name, Length
 
+      - name: Build desktop package
+        run: npm run build:win
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: neonbot-win
+          if-no-files-found: error
+          path: dist/NeonBot-*-Portable.exe
+
+  build_mac:
+    name: Build (mac)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'mac' }}
+    runs-on: macos-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download llama.cpp prebuilt binary
+        id: download_llama
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OS_KEY: mac
+        run: |
+          node -e '
+            const fs = require("fs");
+            const { Readable } = require("stream");
+            const { pipeline } = require("stream/promises");
+            (async () => {
+              const osKey = process.env.OS_KEY;
+              const headers = {
+                "User-Agent": "Neon-Bot-CI",
+                "Accept": "application/vnd.github+json"
+              };
+              if (process.env.GH_TOKEN) {
+                headers["Authorization"] = "Bearer " + process.env.GH_TOKEN;
+              }
+              const res = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10", { headers });
+              if (!res.ok) throw new Error("llama.cpp releases API HTTP " + res.status);
+              const releases = await res.json();
+              const list = Array.isArray(releases) ? releases : [];
+              let asset = null;
+              let matchedTag = "";
+              for (const rel of list) {
+                if (!rel || rel.draft) continue;
+                const assets = Array.isArray(rel.assets) ? rel.assets : [];
+                const found = osKey === "win"
+                  ? assets.find((a) => /bin-win-vulkan-x64\.zip$/i.test(a.name))
+                  : (assets.find((a) => /bin-macos-arm64\.tar\.gz$/i.test(a.name)) ||
+                     assets.find((a) => /bin-macos-arm64\.zip$/i.test(a.name)));
+                if (found) {
+                  asset = found;
+                  matchedTag = rel.tag_name || "";
+                  break;
+                }
+              }
+              if (!asset) throw new Error("Matching llama.cpp asset not found for " + osKey + " in recent 10 releases");
+              const ext = asset.name.endsWith(".tar.gz") ? ".tar.gz" : ".zip";
+              const outFile = "llama-dl" + ext;
+              console.log("Matched release:", matchedTag, "| Downloading:", asset.name, "->", outFile);
+              const dlRes = await fetch(asset.browser_download_url, {
+                headers: { "User-Agent": "Neon-Bot-CI" }
+              });
+              if (!dlRes.ok || !dlRes.body) throw new Error("Download failed HTTP " + dlRes.status);
+              await pipeline(Readable.fromWeb(dlRes.body), fs.createWriteStream(outFile));
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, "archive=" + outFile + "\n");
+            })().catch((err) => { console.error(err); process.exit(1); });
+          '
+
       - name: Extract llama-server (macOS)
-        if: matrix.os_key == 'mac'
         shell: bash
         run: |
           ARCHIVE="${{ steps.download_llama.outputs.archive }}"
@@ -132,22 +211,21 @@ jobs:
           ls -lh vendor/llama-server
 
       - name: Build desktop package
-        run: ${{ matrix.build_cmd }}
+        run: npm run build:mac
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: neonbot-${{ matrix.os_key }}
+          name: neonbot-mac
           if-no-files-found: error
           path: |
-            dist/NeonBot-*-Portable.exe
             dist/NeonBot-*.dmg
             dist/NeonBot-*.zip
 
   release:
     name: Publish GitHub Release
-    needs: build
-    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    needs: [build_win, build_mac]
+    if: ${{ always() && (needs.build_win.result == 'success' || needs.build_mac.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
