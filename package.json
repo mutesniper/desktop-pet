@@ -6,10 +6,10 @@
   "scripts": {
     "start": "electron .",
     "build:icon": "node scripts/gen-icon.js",
-    "build": "node scripts/gen-icon.js && electron-builder --win portable",
-    "build:win": "node scripts/gen-icon.js && electron-builder --win portable",
-    "build:mac": "node scripts/gen-icon.js && electron-builder --mac dmg zip",
-    "build:linux": "node scripts/gen-icon.js && electron-builder --linux AppImage"
+    "build": "node scripts/gen-icon.js && electron-builder --win portable --publish never",
+    "build:win": "node scripts/gen-icon.js && electron-builder --win portable --publish never",
+    "build:mac": "node scripts/gen-icon.js && electron-builder --mac dmg zip --publish never",
+    "build:linux": "node scripts/gen-icon.js && electron-builder --linux AppImage --publish never"
   },
   "devDependencies": {
     "electron": "^38.8.6",
