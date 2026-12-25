@@ -147,6 +147,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
@@ -156,7 +157,12 @@ jobs:
           merge-multiple: true
 
       - name: List release assets
-        run: ls -lh release-assets
+        run: |
+          if [ ! -d release-assets ] || [ -z "$(ls -A release-assets)" ]; then
+            echo "No build artifacts found to publish."
+            exit 1
+          fi
+          ls -lh release-assets
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
