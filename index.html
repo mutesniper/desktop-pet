@@ -1562,7 +1562,7 @@
             <span class="section-label" style="margin:0;">版本更新 · <strong id="app-version-label" style="color:var(--text-main);">v0.4.0</strong></span>
             <button type="button" class="mini-chip-btn" id="check-update-btn">检查更新</button>
           </div>
-          <div class="mini-note" id="update-status-text">自动检测 GitHub 最新版（不自替换，防杀软误报）</div>
+          <div class="mini-note" id="update-status-text">自动检测 GitHub 最新版（直连失败自动切国内镜像）</div>
           <div id="update-info-box" class="builtin-box hidden">
             <div class="update-notes" id="update-notes"></div>
             <div class="update-actions">
@@ -6115,7 +6115,8 @@
               if (updateBarFillEl) updateBarFillEl.style.width = `${p.percent || 0}%`;
               if (updateProgressTextEl) {
                 const totalTxt = p.totalMB > 0 ? `/${p.totalMB}MB` : "MB";
-                updateProgressTextEl.textContent = `下载 ${p.percent || 0}% · ${p.downloadedMB || 0}${totalTxt} · ${p.speedMBs || 0}MB/s`;
+                const mirrorTag = p.viaMirror ? " · 镜像" : "";
+                updateProgressTextEl.textContent = `下载 ${p.percent || 0}% · ${p.downloadedMB || 0}${totalTxt} · ${p.speedMBs || 0}MB/s${mirrorTag}`;
               }
             } else if (p.state === "done" || p.state === "cancelled" || p.state === "error") {
               if (updateProgressWrapEl) updateProgressWrapEl.classList.add("hidden");

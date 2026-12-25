@@ -6,6 +6,13 @@ const { app, net, shell } = require("electron");
 
 const LATEST_RELEASE_API = "https://api.github.com/repos/mutesniper/desktop-pet/releases/latest";
 const RELEASES_PAGE_URL = "https://github.com/mutesniper/desktop-pet/releases";
+const JSDELIVR_PKG_URL = "https://cdn.jsdelivr.net/gh/mutesniper/desktop-pet@main/package.json";
+const GITHUB_MIRROR_PREFIXES = [
+  "https://ghfast.top/",
+  "https://gh-proxy.com/",
+  "https://ghproxy.net/",
+  "https://github.akams.cn/"
+];
 
 function parseVersion(ver) {
   const clean = String(ver || "")
@@ -73,6 +80,29 @@ function pickAssetForPlatform(assets, platform = process.platform, arch = proces
   return null;
 }
 
+function buildExpectedAssetName(version, platform = process.platform, arch = process.arch) {
+  const ver = String(version || "").trim().replace(/^[vV]/, "");
+  if (platform === "win32") return `NeonBot-${ver}-Portable.exe`;
+  if (platform === "darwin") return `NeonBot-${ver}-${arch}.dmg`;
+  if (platform === "linux") return `NeonBot-${ver}.AppImage`;
+  return `NeonBot-${ver}-Portable.exe`;
+}
+
+function buildDownloadCandidates(rawUrl) {
+  const cleanUrl = String(rawUrl || "").trim();
+  const candidates = [{ url: cleanUrl, viaMirror: false, label: "GitHub 直连" }];
+  if (/^https:\/\/github\.com\//i.test(cleanUrl)) {
+    for (const prefix of GITHUB_MIRROR_PREFIXES) {
+      candidates.push({
+        url: `${prefix}${cleanUrl}`,
+        viaMirror: true,
+        label: "国内镜像"
+      });
+    }
+  }
+  return candidates;
+}
+
 function sanitizeDownloadFilename(name, fallbackName = "NeonBot-Update") {
   const base = path.basename(String(name || "").trim()).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_");
   if (!base || base === "." || base === "..") return fallbackName;
@@ -88,6 +118,39 @@ function avoidSelfOverwrite(targetDir, fileName, runningPaths) {
   const ext = path.extname(fileName);
   const stem = path.basename(fileName, ext);
   return path.join(targetDir, `${stem}-new${ext}`);
+}
+
+async function fetchHeadersWithTimeout(url, options = {}, timeoutMs = 10000, externalSignal = null) {
+  const reqCtrl = new AbortController();
+  let timedOut = false;
+  const onExternalAbort = () => reqCtrl.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) reqCtrl.abort();
+    else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => {
+    timedOut = true;
+    reqCtrl.abort();
+  }, timeoutMs);
+  try {
+    const res = await net.fetch(url, { ...options, signal: reqCtrl.signal });
+    clearTimeout(timer);
+    return {
+      res,
+      cleanup: () => {
+        if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    };
+  } catch (err) {
+    clearTimeout(timer);
+    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
+    if (timedOut) {
+      const timeoutErr = new Error("连接超时");
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    throw err;
+  }
 }
 
 class AppUpdater {
@@ -108,78 +171,187 @@ class AppUpdater {
     return app.getPath("downloads");
   }
 
-  async checkForUpdates() {
-    const currentVersion = app.getVersion();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    try {
-      const res = await net.fetch(LATEST_RELEASE_API, {
+  async checkViaMirrorFallback(currentVersion) {
+    // 1) 通过 jsDelivr CDN 读取主分支 package.json 版本号
+    const { res, cleanup } = await fetchHeadersWithTimeout(
+      JSDELIVR_PKG_URL,
+      {
         method: "GET",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": "Neon-Desktop-Pet",
-          Accept: "application/vnd.github+json"
-        }
-      });
+        headers: { "User-Agent": "Neon-Desktop-Pet", Accept: "application/json" }
+      },
+      6000
+    );
+    let pkg = null;
+    try {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      pkg = await res.json();
+    } finally {
+      cleanup();
+    }
 
-      if (res.status === 404) {
-        return {
-          ok: true,
-          hasUpdate: false,
-          noReleaseYet: true,
-          currentVersion,
-          latestVersion: currentVersion,
-          htmlUrl: RELEASES_PAGE_URL
-        };
-      }
+    const latestVersion = String((pkg && pkg.version) || "")
+      .trim()
+      .replace(/^[vV]/, "");
+    if (!latestVersion) {
+      throw new Error("未获取到版本号");
+    }
 
-      if (res.status === 403 || res.status === 429) {
-        return {
-          ok: false,
-          error: "GitHub 接口请求受限，请稍后重试或直接打开 Releases 页面",
-          htmlUrl: RELEASES_PAGE_URL
-        };
-      }
-
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: `检查更新失败（HTTP ${res.status}）`,
-          htmlUrl: RELEASES_PAGE_URL
-        };
-      }
-
-      const data = await res.json();
-      const rawTag = String((data && data.tag_name) || "").trim();
-      const latestVersion = rawTag.replace(/^[vV]/, "") || currentVersion;
-      const hasUpdate = compareVersions(latestVersion, currentVersion) > 0;
-      const rawNotes = String((data && data.body) || "").trim();
-      const releaseNotes = rawNotes.length > 600 ? `${rawNotes.slice(0, 600)}...` : rawNotes;
-      const asset = pickAssetForPlatform(data && data.assets, process.platform, process.arch);
-
+    if (compareVersions(latestVersion, currentVersion) <= 0) {
       return {
         ok: true,
+        hasUpdate: false,
         currentVersion,
         latestVersion,
-        hasUpdate,
-        releaseName: String((data && data.name) || rawTag || `v${latestVersion}`),
-        releaseNotes,
-        htmlUrl: String((data && data.html_url) || RELEASES_PAGE_URL),
-        publishedAt: String((data && data.published_at) || ""),
-        asset
-      };
-    } catch (err) {
-      const msg =
-        err && err.name === "AbortError"
-          ? "检查更新超时，请检查网络连接"
-          : `无法连接 GitHub（${err && err.message ? err.message : "网络异常"}）`;
-      return {
-        ok: false,
-        error: msg,
+        viaMirror: true,
         htmlUrl: RELEASES_PAGE_URL
       };
-    } finally {
-      clearTimeout(timer);
+    }
+
+    // 2) 通过国内镜像发送 Range 字节探测确认对应 Release 附件已真实上传
+    const expectedName = buildExpectedAssetName(latestVersion, process.platform, process.arch);
+    const rawAssetUrl = `https://github.com/mutesniper/desktop-pet/releases/download/v${latestVersion}/${expectedName}`;
+    const mirrorCandidates = buildDownloadCandidates(rawAssetUrl).filter((c) => c.viaMirror);
+
+    for (const candidate of mirrorCandidates) {
+      try {
+        const probe = await fetchHeadersWithTimeout(
+          candidate.url,
+          {
+            method: "GET",
+            headers: {
+              "User-Agent": "Neon-Desktop-Pet",
+              Range: "bytes=0-0"
+            }
+          },
+          6000
+        );
+        try {
+          const pRes = probe.res;
+          const contentType = String((pRes.headers && pRes.headers.get && pRes.headers.get("content-type")) || "");
+          if ((pRes.status === 200 || pRes.status === 206) && !/text\/html/i.test(contentType)) {
+            let totalSize = 0;
+            const rangeHeader = String((pRes.headers && pRes.headers.get && pRes.headers.get("content-range")) || "");
+            const rangeMatch = rangeHeader.match(/\/(\d+)\s*$/);
+            if (rangeMatch) {
+              totalSize = parseInt(rangeMatch[1], 10) || 0;
+            } else if (pRes.status === 200) {
+              totalSize = parseInt((pRes.headers && pRes.headers.get && pRes.headers.get("content-length")) || "0", 10) || 0;
+            }
+            if (pRes.body && typeof pRes.body.cancel === "function") {
+              pRes.body.cancel().catch(() => {});
+            }
+            return {
+              ok: true,
+              currentVersion,
+              latestVersion,
+              hasUpdate: true,
+              viaMirror: true,
+              releaseName: `Neon Bot v${latestVersion}`,
+              releaseNotes: "已通过国内镜像检测到新版本（完整更新日志可点击「发布页」查看）。",
+              htmlUrl: `https://github.com/mutesniper/desktop-pet/releases/tag/v${latestVersion}`,
+              publishedAt: "",
+              asset: {
+                name: expectedName,
+                url: rawAssetUrl,
+                size: totalSize
+              }
+            };
+          }
+          if (pRes.body && typeof pRes.body.cancel === "function") {
+            pRes.body.cancel().catch(() => {});
+          }
+        } finally {
+          probe.cleanup();
+        }
+      } catch (_) {}
+    }
+
+    // 仓库版本号已升但 Release 附件暂未探测到，不误报更新
+    return {
+      ok: true,
+      hasUpdate: false,
+      currentVersion,
+      latestVersion,
+      viaMirror: true,
+      htmlUrl: RELEASES_PAGE_URL
+    };
+  }
+
+  async checkForUpdates() {
+    const currentVersion = app.getVersion();
+    let directError = "";
+
+    // 第一级：直连 GitHub Releases API（6s 超时）
+    try {
+      const { res, cleanup } = await fetchHeadersWithTimeout(
+        LATEST_RELEASE_API,
+        {
+          method: "GET",
+          headers: {
+            "User-Agent": "Neon-Desktop-Pet",
+            Accept: "application/vnd.github+json"
+          }
+        },
+        6000
+      );
+      try {
+        if (res.status === 404) {
+          return {
+            ok: true,
+            hasUpdate: false,
+            noReleaseYet: true,
+            currentVersion,
+            latestVersion: currentVersion,
+            htmlUrl: RELEASES_PAGE_URL
+          };
+        }
+
+        if (res.ok) {
+          const data = await res.json();
+          const rawTag = String((data && data.tag_name) || "").trim();
+          const latestVersion = rawTag.replace(/^[vV]/, "") || currentVersion;
+          const hasUpdate = compareVersions(latestVersion, currentVersion) > 0;
+          const rawNotes = String((data && data.body) || "").trim();
+          const releaseNotes = rawNotes.length > 600 ? `${rawNotes.slice(0, 600)}...` : rawNotes;
+          const asset = pickAssetForPlatform(data && data.assets, process.platform, process.arch);
+
+          return {
+            ok: true,
+            currentVersion,
+            latestVersion,
+            hasUpdate,
+            viaMirror: false,
+            releaseName: String((data && data.name) || rawTag || `v${latestVersion}`),
+            releaseNotes,
+            htmlUrl: String((data && data.html_url) || RELEASES_PAGE_URL),
+            publishedAt: String((data && data.published_at) || ""),
+            asset
+          };
+        }
+
+        directError =
+          res.status === 403 || res.status === 429
+            ? "GitHub 接口请求受限"
+            : `GitHub 返回 HTTP ${res.status}`;
+      } finally {
+        cleanup();
+      }
+    } catch (err) {
+      directError =
+        err && err.isTimeout
+          ? "连接 GitHub 超时"
+          : `无法直连 GitHub（${err && err.message ? err.message : "网络异常"}）`;
+    }
+
+    // 第二级：直连失败 / 超时 / 限流时自动回退 jsDelivr + 国内镜像探测
+    try {
+      return await this.checkViaMirrorFallback(currentVersion);
+    } catch (_) {
+      return {
+        ok: false,
+        error: `${directError}，备用镜像也暂不可用，请稍后重试`,
+        htmlUrl: RELEASES_PAGE_URL
+      };
     }
   }
 
@@ -199,103 +371,165 @@ class AppUpdater {
     const actualName = path.basename(finalPath);
     const partPath = `${finalPath}.part`;
 
-    if (fs.existsSync(partPath)) {
-      try {
-        fs.unlinkSync(partPath);
-      } catch (_) {}
-    }
+    const candidates = buildDownloadCandidates(asset.url);
+    const expectedSize = Number(asset.size) || 0;
+    const minAcceptableBytes = expectedSize > 0 ? Math.floor(expectedSize * 0.98) : 1024 * 1024;
 
     const controller = new AbortController();
     this.downloading = true;
     this.downloadAbort = controller;
+    let lastError = "所有下载源均不可用";
 
     try {
-      const res = await net.fetch(String(asset.url), {
-        method: "GET",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": "Neon-Desktop-Pet",
-          Accept: "application/octet-stream"
+      for (const candidate of candidates) {
+        if (controller.signal.aborted) {
+          throw Object.assign(new Error("cancelled"), { name: "AbortError" });
         }
-      });
-      if (!res.ok || !res.body) {
-        throw new Error(`下载失败（HTTP ${res.status}）`);
-      }
+        if (fs.existsSync(partPath)) {
+          try {
+            fs.unlinkSync(partPath);
+          } catch (_) {}
+        }
 
-      const contentLen = parseInt(res.headers.get("content-length") || "0", 10);
-      const totalBytes = contentLen > 0 ? contentLen : Number(asset.size) || 0;
-      const outStream = fs.createWriteStream(partPath);
-      const reader = res.body.getReader();
+        let handle = null;
+        try {
+          handle = await fetchHeadersWithTimeout(
+            candidate.url,
+            {
+              method: "GET",
+              headers: {
+                "User-Agent": "Neon-Desktop-Pet",
+                Accept: "application/octet-stream"
+              }
+            },
+            10000,
+            controller.signal
+          );
+          const res = handle.res;
+          if (!res.ok || !res.body) {
+            throw new Error(`HTTP ${res.status}`);
+          }
 
-      let downloadedBytes = 0;
-      let lastEmit = 0;
-      let speedSampleBytes = 0;
-      let speedSampleTime = Date.now();
-      let lastSpeedMBs = 0;
+          // 防拦截页校验：镜像返回 HTML 报错页/登录页时立刻切换下一源
+          const contentType = String((res.headers && res.headers.get && res.headers.get("content-type")) || "");
+          if (/text\/html/i.test(contentType)) {
+            if (res.body && typeof res.body.cancel === "function") {
+              res.body.cancel().catch(() => {});
+            }
+            throw new Error("返回异常网页");
+          }
 
-      try {
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          if (controller.signal.aborted) {
+          const contentLen = parseInt((res.headers && res.headers.get && res.headers.get("content-length")) || "0", 10);
+          if (expectedSize > 0 && contentLen > 0 && contentLen < expectedSize * 0.9) {
+            if (res.body && typeof res.body.cancel === "function") {
+              res.body.cancel().catch(() => {});
+            }
+            throw new Error("文件体积不完整");
+          }
+
+          const totalBytes = contentLen > 0 ? contentLen : expectedSize;
+          const outStream = fs.createWriteStream(partPath);
+          const reader = res.body.getReader();
+
+          let downloadedBytes = 0;
+          let lastEmit = 0;
+          let speedSampleBytes = 0;
+          let speedSampleTime = Date.now();
+          let lastSpeedMBs = 0;
+
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              if (controller.signal.aborted) {
+                throw Object.assign(new Error("cancelled"), { name: "AbortError" });
+              }
+              const chunk = Buffer.from(value);
+              if (!outStream.write(chunk)) {
+                await new Promise((resolve) => outStream.once("drain", resolve));
+              }
+              downloadedBytes += chunk.length;
+              speedSampleBytes += chunk.length;
+
+              const now = Date.now();
+              if (now - lastEmit >= 200) {
+                const dtSec = Math.max(0.1, (now - speedSampleTime) / 1000);
+                if (dtSec >= 0.4) {
+                  lastSpeedMBs = Math.round((speedSampleBytes / 1048576 / dtSec) * 10) / 10;
+                  speedSampleBytes = 0;
+                  speedSampleTime = now;
+                }
+                lastEmit = now;
+                const percent = totalBytes > 0 ? Math.min(99, Math.round((downloadedBytes / totalBytes) * 100)) : 0;
+                if (onProgress) {
+                  onProgress({
+                    state: "downloading",
+                    percent,
+                    downloadedMB: Math.round((downloadedBytes / 1048576) * 10) / 10,
+                    totalMB: totalBytes > 0 ? Math.round((totalBytes / 1048576) * 10) / 10 : 0,
+                    speedMBs: lastSpeedMBs,
+                    fileName: actualName,
+                    viaMirror: candidate.viaMirror,
+                    sourceLabel: candidate.label
+                  });
+                }
+              }
+            }
+          } finally {
+            await new Promise((resolve) => outStream.end(resolve));
+          }
+
+          if (downloadedBytes < minAcceptableBytes) {
+            throw new Error("下载文件不完整");
+          }
+
+          if (fs.existsSync(finalPath)) {
+            try {
+              fs.unlinkSync(finalPath);
+            } catch (_) {}
+          }
+          fs.renameSync(partPath, finalPath);
+          this.lastDownloadedPath = finalPath;
+
+          try {
+            shell.showItemInFolder(finalPath);
+          } catch (_) {}
+
+          const donePayload = {
+            state: "done",
+            percent: 100,
+            downloadedMB: Math.round((downloadedBytes / 1048576) * 10) / 10,
+            totalMB: Math.round((downloadedBytes / 1048576) * 10) / 10,
+            speedMBs: 0,
+            fileName: actualName,
+            filePath: finalPath,
+            viaMirror: candidate.viaMirror,
+            sourceLabel: candidate.label
+          };
+          if (onProgress) onProgress(donePayload);
+          return {
+            ok: true,
+            filePath: finalPath,
+            fileName: actualName,
+            viaMirror: candidate.viaMirror
+          };
+        } catch (err) {
+          if (fs.existsSync(partPath)) {
+            try {
+              fs.unlinkSync(partPath);
+            } catch (_) {}
+          }
+          if (controller.signal.aborted || (err && err.name === "AbortError")) {
             throw Object.assign(new Error("cancelled"), { name: "AbortError" });
           }
-          const chunk = Buffer.from(value);
-          if (!outStream.write(chunk)) {
-            await new Promise((resolve) => outStream.once("drain", resolve));
-          }
-          downloadedBytes += chunk.length;
-          speedSampleBytes += chunk.length;
-
-          const now = Date.now();
-          if (now - lastEmit >= 200) {
-            const dtSec = Math.max(0.1, (now - speedSampleTime) / 1000);
-            if (dtSec >= 0.4) {
-              lastSpeedMBs = Math.round((speedSampleBytes / 1048576 / dtSec) * 10) / 10;
-              speedSampleBytes = 0;
-              speedSampleTime = now;
-            }
-            lastEmit = now;
-            const percent = totalBytes > 0 ? Math.min(99, Math.round((downloadedBytes / totalBytes) * 100)) : 0;
-            if (onProgress) {
-              onProgress({
-                state: "downloading",
-                percent,
-                downloadedMB: Math.round((downloadedBytes / 1048576) * 10) / 10,
-                totalMB: totalBytes > 0 ? Math.round((totalBytes / 1048576) * 10) / 10 : 0,
-                speedMBs: lastSpeedMBs,
-                fileName: actualName
-              });
-            }
-          }
+          lastError = `${candidate.label}失败（${err && err.message ? err.message : "网络异常"}）`;
+        } finally {
+          if (handle) handle.cleanup();
         }
-      } finally {
-        await new Promise((resolve) => outStream.end(resolve));
       }
 
-      if (fs.existsSync(finalPath)) {
-        try {
-          fs.unlinkSync(finalPath);
-        } catch (_) {}
-      }
-      fs.renameSync(partPath, finalPath);
-      this.lastDownloadedPath = finalPath;
-
-      try {
-        shell.showItemInFolder(finalPath);
-      } catch (_) {}
-
-      const donePayload = {
-        state: "done",
-        percent: 100,
-        downloadedMB: Math.round((downloadedBytes / 1048576) * 10) / 10,
-        totalMB: Math.round((downloadedBytes / 1048576) * 10) / 10,
-        speedMBs: 0,
-        fileName: actualName,
-        filePath: finalPath
-      };
-      if (onProgress) onProgress(donePayload);
-      return { ok: true, filePath: finalPath, fileName: actualName };
+      if (onProgress) onProgress({ state: "error", percent: 0, error: lastError, fileName: actualName });
+      return { ok: false, error: `${lastError}，请稍后重试或点发布页手动下载` };
     } catch (err) {
       if (fs.existsSync(partPath)) {
         try {
@@ -336,6 +570,8 @@ module.exports = {
   AppUpdater,
   compareVersions,
   pickAssetForPlatform,
+  buildExpectedAssetName,
+  buildDownloadCandidates,
   sanitizeDownloadFilename,
   avoidSelfOverwrite
 };
