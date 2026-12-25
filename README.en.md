@@ -39,8 +39,8 @@ Download `NeonBot-0.4.0-Portable.exe` from **Releases** and double-click to floa
 
 > Note: On first run, Windows SmartScreen may warn for an unsigned personal `.exe`. Click **More info → Run anyway**.
 
-### 2. macOS
-Pre-built `.dmg` binaries are not compiled on the Windows dev host yet. You can build and run natively on your Mac in 2 minutes:
+### 2. macOS (Apple Silicon)
+Download `NeonBot-0.4.0-arm64.dmg` from **Releases** (built automatically via GitHub Actions), or build natively on your Mac in 2 minutes:
 
 ```bash
 git clone https://github.com/mutesniper/desktop-pet.git
@@ -51,7 +51,7 @@ npm run start       # run directly
 npm run build:mac   # outputs dist/NeonBot-0.4.0-<arch>.dmg
 ```
 
-> Tip: For built-in offline inference on macOS, download the macOS Metal release binary from `ggml-org/llama.cpp` Releases and place `llama-server` (and companion dylibs) into `vendor/llama-server/`. If you use Ollama locally, it works out of the box.
+> Note: For unsigned macOS builds, if Gatekeeper reports the app is "damaged" or from an unidentified developer, run `xattr -cr /Applications/NeonBot.app` once to allow launching. For built-in offline inference on macOS, download the macOS Metal release binary from `ggml-org/llama.cpp` Releases and place `llama-server` (and companion dylibs) into `vendor/llama-server/`. If you use Ollama locally, it works out of the box.
 
 ### 3. Standalone Web Preview
 Double-click `index.html` in any modern browser to try interactions, themes, TODOs, reminders, and local Ollama chat (desktop overlay, OS telemetry, clipboard global hotkey, and CORS-free web search require Electron).
@@ -97,6 +97,8 @@ npm run build:linux   # dist/NeonBot-0.4.0.AppImage (run on Linux)
 
 ```text
 Desktop-pet/
+├─ .github/
+│  └─ workflows/release.yml # GitHub Actions CI for Windows (.exe) & macOS (.dmg/.zip) releases
 ├─ index.html              # Single-file renderer, physics, FSM, UI, Markdown & AI chat (zero external deps)
 ├─ assets/
 │  └─ demo.gif             # 1:1 256-color demo animation

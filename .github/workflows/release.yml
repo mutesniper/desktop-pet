@@ -1,0 +1,160 @@
+name: Build & Release Neon Bot
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach assets to (e.g. v0.4.0)"
+        required: true
+        default: "v0.4.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os_key }})
+    runs-on: ${{ matrix.runner }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os_key: win
+            runner: windows-latest
+            build_cmd: npm run build:win
+          - os_key: mac
+            runner: macos-latest
+            build_cmd: npm run build:mac
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download llama.cpp prebuilt binary
+        id: download_llama
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OS_KEY: ${{ matrix.os_key }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const { Readable } = require("stream");
+            const { pipeline } = require("stream/promises");
+            (async () => {
+              const osKey = process.env.OS_KEY;
+              const headers = {
+                "User-Agent": "Neon-Bot-CI",
+                "Accept": "application/vnd.github+json"
+              };
+              if (process.env.GH_TOKEN) {
+                headers["Authorization"] = "Bearer " + process.env.GH_TOKEN;
+              }
+              const res = await fetch("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", { headers });
+              if (!res.ok) throw new Error("llama.cpp releases API HTTP " + res.status);
+              const data = await res.json();
+              const assets = Array.isArray(data.assets) ? data.assets : [];
+              let asset = null;
+              if (osKey === "win") {
+                asset = assets.find((a) => /bin-win-vulkan-x64\.zip$/i.test(a.name));
+              } else {
+                asset =
+                  assets.find((a) => /bin-macos-arm64\.tar\.gz$/i.test(a.name)) ||
+                  assets.find((a) => /bin-macos-arm64\.zip$/i.test(a.name));
+              }
+              if (!asset) throw new Error("Matching llama.cpp asset not found for " + osKey);
+              const ext = asset.name.endsWith(".tar.gz") ? ".tar.gz" : ".zip";
+              const outFile = "llama-dl" + ext;
+              console.log("Downloading:", asset.name, "->", outFile);
+              const dlRes = await fetch(asset.browser_download_url, {
+                headers: { "User-Agent": "Neon-Bot-CI" }
+              });
+              if (!dlRes.ok || !dlRes.body) throw new Error("Download failed HTTP " + dlRes.status);
+              await pipeline(Readable.fromWeb(dlRes.body), fs.createWriteStream(outFile));
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, "archive=" + outFile + "\n");
+            })().catch((err) => { console.error(err); process.exit(1); });
+          '
+
+      - name: Extract llama-server (Windows)
+        if: matrix.os_key == 'win'
+        shell: pwsh
+        run: |
+          $archive = "${{ steps.download_llama.outputs.archive }}"
+          New-Item -ItemType Directory -Force -Path "vendor/llama-server" | Out-Null
+          New-Item -ItemType Directory -Force -Path "llama-tmp" | Out-Null
+          Expand-Archive -Path $archive -DestinationPath "llama-tmp" -Force
+          Get-ChildItem -Path "llama-tmp" -Recurse -File | Where-Object {
+            $_.Name -eq "llama-server.exe" -or $_.Extension -eq ".dll"
+          } | ForEach-Object {
+            Copy-Item -Path $_.FullName -Destination (Join-Path "vendor/llama-server" $_.Name) -Force
+          }
+          Remove-Item -Recurse -Force "llama-tmp", $archive
+          if (-not (Test-Path "vendor/llama-server/llama-server.exe")) {
+            throw "vendor/llama-server/llama-server.exe missing after extraction"
+          }
+          Get-ChildItem "vendor/llama-server" | Select-Object Name, Length
+
+      - name: Extract llama-server (macOS)
+        if: matrix.os_key == 'mac'
+        shell: bash
+        run: |
+          ARCHIVE="${{ steps.download_llama.outputs.archive }}"
+          mkdir -p vendor/llama-server llama-tmp
+          if [[ "$ARCHIVE" == *.tar.gz ]]; then
+            tar -xzf "$ARCHIVE" -C llama-tmp
+          else
+            unzip -q "$ARCHIVE" -d llama-tmp
+          fi
+          find llama-tmp \( -name "llama-server" -o -name "*.dylib" -o -name "*.metallib" \) -exec cp -P {} vendor/llama-server/ \;
+          chmod +x vendor/llama-server/llama-server
+          rm -rf llama-tmp "$ARCHIVE"
+          test -f vendor/llama-server/llama-server
+          ls -lh vendor/llama-server
+
+      - name: Build desktop package
+        run: ${{ matrix.build_cmd }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: neonbot-${{ matrix.os_key }}
+          if-no-files-found: error
+          path: |
+            dist/NeonBot-*-Portable.exe
+            dist/NeonBot-*.dmg
+            dist/NeonBot-*.zip
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
