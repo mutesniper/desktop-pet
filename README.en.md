@@ -36,7 +36,7 @@ A floating neon mecha robot for your desktop (**Windows & macOS**): procedurally
 ## Quick Start
 
 ### 1. Windows Portable
-Download `NeonBot-0.4.0-Portable.exe` from **Releases** and double-click to float it on your desktop — no Node.js or Ollama required.
+Download `NeonBot-0.4.1-Portable.exe` from **Releases** and double-click to float it on your desktop — no Node.js or Ollama required.
 
 > Note: On first run, Windows SmartScreen may warn for an unsigned personal `.exe`. Click **More info → Run anyway**.
 
@@ -49,7 +49,7 @@ cd desktop-pet
 npm install
 npm run start       # run directly
 # or build a DMG/ZIP app bundle:
-npm run build:mac   # outputs dist/NeonBot-0.4.0-<arch>.dmg
+npm run build:mac   # outputs dist/NeonBot-0.4.1-<arch>.dmg
 ```
 
 > Note: For unsigned macOS builds, if Gatekeeper reports the app is "damaged" or from an unidentified developer, run `xattr -cr /Applications/NeonBot.app` once to allow launching. For built-in offline inference on macOS, download the macOS Metal release binary from `ggml-org/llama.cpp` Releases and place `llama-server` (and companion dylibs) into `vendor/llama-server/`. If you use Ollama locally, it works out of the box.
@@ -87,9 +87,9 @@ npm install
 npm start
 
 # 4. Generate icons (build/icon.ico + build/icon.png) & package
-npm run build:win     # dist/NeonBot-0.4.0-Portable.exe (run on Windows)
-npm run build:mac     # dist/NeonBot-0.4.0-<arch>.dmg/.zip (run on macOS)
-npm run build:linux   # dist/NeonBot-0.4.0.AppImage (run on Linux)
+npm run build:win     # dist/NeonBot-0.4.1-Portable.exe (run on Windows)
+npm run build:mac     # dist/NeonBot-0.4.1-<arch>.dmg/.zip (run on macOS)
+npm run build:linux   # dist/NeonBot-0.4.1.AppImage (run on Linux)
 ```
 
 > Using local Ollama? Set `OLLAMA_ORIGINS=*` (allows local requests to `http://localhost:11434`) and optionally `OLLAMA_KEEP_ALIVE=2m` (frees VRAM after 2 min idle), then restart Ollama.

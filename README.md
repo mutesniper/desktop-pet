@@ -35,7 +35,7 @@
 ## 快速开始
 
 ### 1. 直接使用（Windows 便携版 / macOS 本地构建）
-- **Windows**：从本仓库 **Releases** 页面下载 `NeonBot-0.4.0-Portable.exe`，双击即可悬浮使用（未签名个人 `.exe` 首次弹出 SmartScreen 提示时点「更多信息 → 仍要运行」）。
+- **Windows**：从本仓库 **Releases** 页面下载 `NeonBot-0.4.1-Portable.exe`，双击即可悬浮使用（未签名个人 `.exe` 首次弹出 SmartScreen 提示时点「更多信息 → 仍要运行」）。
 - **macOS（Apple Silicon）**：克隆仓库后在本地执行 `npm install && npm run build:mac` 构建 `.dmg`（见下方步骤）；首次打开如遇 Gatekeeper 提示「已损坏 / 无法验证开发者」，执行 `xattr -cr /Applications/NeonBot.app` 即可放行。
 
 ### 2. 纯网页版体验
@@ -72,9 +72,9 @@ npm install
 npm start
 
 # 4. 生成跨平台图标（icon.ico + icon.png）并按平台打包
-npm run build:win     # 输出 dist/NeonBot-0.4.0-Portable.exe（Windows 上运行）
-npm run build:mac     # 输出 dist/NeonBot-0.4.0-<arch>.dmg/.zip（macOS 上运行）
-npm run build:linux   # 输出 dist/NeonBot-0.4.0.AppImage（Linux 上运行）
+npm run build:win     # 输出 dist/NeonBot-0.4.1-Portable.exe（Windows 上运行）
+npm run build:mac     # 输出 dist/NeonBot-0.4.1-<arch>.dmg/.zip（macOS 上运行）
+npm run build:linux   # 输出 dist/NeonBot-0.4.1.AppImage（Linux 上运行）
 ```
 
 > 若仅在本机配合 Ollama 使用：先设置用户级环境变量 `OLLAMA_ORIGINS=*`（允许本地页面请求 `http://localhost:11434`）并推荐 `OLLAMA_KEEP_ALIVE=2m`（2 分钟自动释放显存），重启 Ollama 后即可自动连接。
